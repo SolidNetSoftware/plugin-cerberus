@@ -2,26 +2,26 @@
 
 class CerberusController extends AppController
 {
-    const CLIENT_PLUGIN_BASE            = 'plugin/cerberus/';
-    const ADMIN_PLUGIN_BASE             = 'plugin/cerberus/';
+    public const CLIENT_PLUGIN_BASE            = 'plugin/cerberus/';
+    public const ADMIN_PLUGIN_BASE             = 'plugin/cerberus/';
 
-    const PLUGIN_BASE_TKT        = self::CLIENT_PLUGIN_BASE . 'tickets/index/';
-    const PLUGIN_BASE_TKT_OPEN   = self::CLIENT_PLUGIN_BASE . 'tickets/open/';
-    const PLUGIN_BASE_TKT_VIEW   = self::CLIENT_PLUGIN_BASE . 'tickets/view/';
-    const PLUGIN_BASE_TKT_REPLY  = self::CLIENT_PLUGIN_BASE . 'tickets/reply/';
-    const PLUGIN_BASE_TKT_CLOSE  = self::CLIENT_PLUGIN_BASE . 'tickets/close/';
-    const PLUGIN_BASE_TKT_ATCHS  = self::CLIENT_PLUGIN_BASE . 'tickets/attachments/';
-    const PLUGIN_BASE_TKT_ERROR  = self::CLIENT_PLUGIN_BASE . 'tickets/error/';
-    const PLUGIN_BASE_TKT_REMOVE = self::CLIENT_PLUGIN_BASE . 'tickets/removerecipient/';
+    public const PLUGIN_BASE_TKT        = self::CLIENT_PLUGIN_BASE . 'tickets/index/';
+    public const PLUGIN_BASE_TKT_OPEN   = self::CLIENT_PLUGIN_BASE . 'tickets/open/';
+    public const PLUGIN_BASE_TKT_VIEW   = self::CLIENT_PLUGIN_BASE . 'tickets/view/';
+    public const PLUGIN_BASE_TKT_REPLY  = self::CLIENT_PLUGIN_BASE . 'tickets/reply/';
+    public const PLUGIN_BASE_TKT_CLOSE  = self::CLIENT_PLUGIN_BASE . 'tickets/close/';
+    public const PLUGIN_BASE_TKT_ATCHS  = self::CLIENT_PLUGIN_BASE . 'tickets/attachments/';
+    public const PLUGIN_BASE_TKT_ERROR  = self::CLIENT_PLUGIN_BASE . 'tickets/error/';
+    public const PLUGIN_BASE_TKT_REMOVE = self::CLIENT_PLUGIN_BASE . 'tickets/removerecipient/';
 
-    const PLUGIN_BASE_CONFIG        = self::ADMIN_PLUGIN_BASE . 'admin_config/';
-    const PLUGIN_BASE_CONFIG_CREATE = self::ADMIN_PLUGIN_BASE . 'admin_config/create/';
-    const PLUGIN_BASE_DEPT          = self::ADMIN_PLUGIN_BASE . 'admin_departments/index/';
-    const PLUGIN_BASE_DEPT_ADD      = self::ADMIN_PLUGIN_BASE . 'admin_departments/add/';
-    const PLUGIN_BASE_DEPT_EDIT     = self::ADMIN_PLUGIN_BASE . 'admin_departments/edit/%d/';
-    const PLUGIN_BASE_DEPT_DELETE   = self::ADMIN_PLUGIN_BASE . 'admin_departments/delete/';
-    const PLUGIN_BASE_SYNC          = self::ADMIN_PLUGIN_BASE . 'admin_sync/';
-    const PLUGIN_BASE_SYNC_CREATE   = self::ADMIN_PLUGIN_BASE . 'admin_sync/create/';
+    public const PLUGIN_BASE_CONFIG        = self::ADMIN_PLUGIN_BASE . 'admin_config/';
+    public const PLUGIN_BASE_CONFIG_CREATE = self::ADMIN_PLUGIN_BASE . 'admin_config/create/';
+    public const PLUGIN_BASE_DEPT          = self::ADMIN_PLUGIN_BASE . 'admin_departments/index/';
+    public const PLUGIN_BASE_DEPT_ADD      = self::ADMIN_PLUGIN_BASE . 'admin_departments/add/';
+    public const PLUGIN_BASE_DEPT_EDIT     = self::ADMIN_PLUGIN_BASE . 'admin_departments/edit/%d/';
+    public const PLUGIN_BASE_DEPT_DELETE   = self::ADMIN_PLUGIN_BASE . 'admin_departments/delete/';
+    public const PLUGIN_BASE_SYNC          = self::ADMIN_PLUGIN_BASE . 'admin_sync/';
+    public const PLUGIN_BASE_SYNC_CREATE   = self::ADMIN_PLUGIN_BASE . 'admin_sync/create/';
 
     public function preAction()
     {
@@ -95,29 +95,6 @@ class CerberusController extends AppController
         $serviceId = array_pop($tmp);
 
         return $this->Services->get($serviceId);
-    }
-
-    protected function status_to_label($status)
-    {
-        if ($status == 'open') {
-            return 'badge-success';
-        } elseif ($status == 'waiting') {
-            return 'badge-danger';
-        } else {
-            return 'badge-secondary';
-        }
-    }
-
-    protected function human_filesize($size, $precision = 2)
-    {
-        static $units = ['Bytes','KiB','MiB','GiB','TiB','PiB','EiB'];
-        $step = 1024;
-        $i = 0;
-        while (($size / $step) > 0.9) {
-            $size = $size / $step;
-            $i++;
-        }
-        return round($size, $precision) . ' ' . $units[$i];
     }
 
     /**

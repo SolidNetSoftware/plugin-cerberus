@@ -61,7 +61,7 @@ class CerberusOrgs extends CerberusModel
             //['fields[custom_id]',  $contact->client_id],
             //['fields[custom_url]', sprintf("%s/admin/clients/view/%d/", $base_url, $contact->client_id)]
         ];
-        $this->_fillOrgCustomFields($base_url, $contact, $postfields);
+        $this->fillOrgCustomFields($base_url, $contact, $postfields);
 
         $output = new stdClass();
         $response = $this->getCerb()->put(sprintf(self::CERB_URI_ORG, $cerb_org_id), $postfields);
@@ -70,9 +70,9 @@ class CerberusOrgs extends CerberusModel
         return $output->id;
     }
 
-    private function _fillOrgCustomFields($base_url, stdClass $contact, &$ret /* REF */)
+    private function fillOrgCustomFields($base_url, stdClass $contact, &$ret /* REF */)
     {
-        foreach ($this->_getCerbOrgCustomField() as $key => $value) {
+        foreach ($this->getCerbOrgCustomField() as $key => $value) {
             if ($key == Configure::get('cerberus.custom.field.name.org.id')) {
                 array_push($ret, ["fields[custom_$value]", $contact->client_id]);
             } elseif ($key == Configure::get('cerberus.custom.field.name.org.url')) {
@@ -81,7 +81,7 @@ class CerberusOrgs extends CerberusModel
         }
     }
 
-    private function _getCerbOrgCustomField()
+    private function getCerbOrgCustomField()
     {
         $query = http_build_query([
            'q' => 'name:["' . Configure::get('cerberus.custom.field.name.org.id') . '", "' . Configure::get('cerberus.custom.field.name.org.url') . '"] context:cerberusweb.contexts.org fieldset:(name:' . Configure::get('cerberus.custom.fieldset.name.org') . ')'

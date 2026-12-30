@@ -66,7 +66,7 @@ class Tickets extends CerberusController
         $this->structure->setView(null, $this->origStructureView);
         $this->view->default_view_path = APPDIR;
 
-        Loader::loadHelpers($this, ['Date', 'Cerberus.CerberusQuotes']);
+        Loader::loadHelpers($this, ['Date', 'Cerberus.CerberusQuotes', 'Cerberus.CerberusFormat']);
         Loader::loadComponents($this, ['Input','Record']);
         Loader::loadModels($this, [
             'Cerberus.CerberusConfig',
@@ -625,12 +625,12 @@ class Tickets extends CerberusController
         foreach ($messages->results as $key => $value) {
             if (!empty($value->attachments)) {
                 foreach ($value->attachments as $attachment) {
-                    $attachment->file_size_human = $this->human_filesize($attachment->file_size);
+                    $attachment->file_size_human = $this->CerberusFormat->humanFilesize($attachment->file_size);
                 }
             }
         }
 
-        $ticket->results[0]->status_label = $this->status_to_label($ticket->results[0]->status);
+        $ticket->results[0]->status_label = $this->CerberusFormat->statusToLabel($ticket->results[0]->status);
         $fields = $this->CerberusTickets->getCustomFields();
 
         $show_fields = json_decode($blesta_department->custom_fields ?? '[]', true) ?: [];

@@ -2,10 +2,10 @@
 
 class CerberusDepartments extends CerberusModel
 {
-    const ACCESS_STANDARD   = 'standard';
-    const ACCESS_ROUTED     = 'routed';
-    const ACCESS_VIEW_ONLY  = 'view_only';
-    const ACCESS_PUBLIC     = 'public';
+    public const ACCESS_STANDARD   = 'standard';
+    public const ACCESS_ROUTED     = 'routed';
+    public const ACCESS_VIEW_ONLY  = 'view_only';
+    public const ACCESS_PUBLIC     = 'public';
 
     public $id                  = null;
     public $name                = null;

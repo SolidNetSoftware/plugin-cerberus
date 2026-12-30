@@ -14,12 +14,14 @@ Otherwise, community based support is offered at no cost by posting on the forum
 
 ## Requirements
 
-Version 1.5.3 of this plugin requires:
+Version 2.1 is unreleased and not yet available -- it will align with Blesta 6.1 with the move to Bootstrap 5 for client frontend.
+
+Version 2.0 and newer of this plugin requires:
 - Blesta 6.x (not 6.1)
 - Cerb 11 or newer
 - PHP 8.3 or newer
 
-Version 1.3.5 of this plugin works with:
+Version 1.3.5 and older of this plugin works with:
 - Blesta 5.x
 - Cerb 11 or newer
 - PHP 8.2 or newer

@@ -116,7 +116,7 @@ class CerberusPlugin extends Plugin
             return;
         }
 
-        if (version_compare($current_version, '1.5.4', '<')) {
+        if (version_compare($current_version, '2.0.0', '<')) {
             $this->updateSchema();
             $this->resetNav();
         }

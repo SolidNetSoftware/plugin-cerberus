@@ -50,6 +50,7 @@ class CerberusPlugin extends Plugin
             ->setField('group',             array('type' => 'varchar', 'size' => 60))
             ->setField('bucket',            array('type' => 'varchar', 'size' => 60))
             ->setField('custom_fields',     array('type' => 'text'))
+            ->setField('access',            array('type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'))
             ->setField('blesta_company_id', array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
             ->setKey(array('id'), 'primary')
             ->setKey(array('blesta_company_id'), 'index')
@@ -109,6 +110,34 @@ class CerberusPlugin extends Plugin
             ));
             return;
         }
+
+        if (version_compare($current_version, '1.4.3', '<')) {
+            $this->Record
+                ->setField('access', array('type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'))
+                ->alter($this->cerberusDepartmentsTable);
+
+            $this->resetStaffNav();
+        }
+    }
+
+    /**
+     * Removes the staff navigation actions so Blesta registers them from getActions() as new items on this upgrade.
+     * Blesta otherwise re-attaches each kept navigation row to its previous parent URL, which leaves the child
+     * items at the top level whenever the parent URL has changed between versions.
+     */
+    private function resetStaffNav()
+    {
+        $actions = $this->Record->select('actions.id')
+            ->from('actions')
+            ->innerJoin('plugins', 'plugins.id', '=', 'actions.plugin_id', false)
+            ->where('plugins.dir', '=', 'cerberus')
+            ->where('actions.location', '=', 'nav_staff')
+            ->fetchAll();
+
+        foreach ($actions as $action) {
+            $this->Record->from('navigation_items')->where('action_id', '=', $action->id)->delete();
+            $this->Record->from('actions')->where('id', '=', $action->id)->delete();
+        }
     }
 
     /**
@@ -128,7 +157,7 @@ class CerberusPlugin extends Plugin
         if ($last_instance &&
             ($cron_task = $this->CronTasks->getByKey($task, 'cerberus'))
         ) {
-            $this->CronTasks->delete($cron_task->id, 'cerberus');
+            $this->CronTasks->deleteTask($cron_task->id, 'plugin', 'cerberus');
         }
     }
 
@@ -252,21 +281,22 @@ class CerberusPlugin extends Plugin
             ],
             // admin area
             [
-                'action' => 'nav_primary_staff',
-                'uri' => 'plugin/cerberus/admin/index/',
+                'location' => 'nav_staff',
+                'url' => 'plugin/cerberus/admin_config/',
                 'name' => Language::_('cerberus.admin.navbar.title', true),
+                'icon' => 'bi-headset',
                 'options' => [
                     'sub' => [
                         [
-                            'uri' => 'plugin/cerberus/admin_config/index/',
+                            'url' => 'plugin/cerberus/admin_config/index/',
                             'name' => Language::_('cerberus.admin.navbar.config', true)
                         ],
                         [
-                            'uri' => 'plugin/cerberus/admin_departments/index/',
+                            'url' => 'plugin/cerberus/admin_departments/index/',
                             'name' => Language::_('cerberus.admin.navbar.departments', true)
                         ],
                         [
-                            'uri' => 'plugin/cerberus/admin_sync/index/',
+                            'url' => 'plugin/cerberus/admin_sync/index/',
                             'name' => Language::_('cerberus.admin.navbar.sync', true)
                         ]
                     ]

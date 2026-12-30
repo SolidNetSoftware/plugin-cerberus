@@ -150,9 +150,9 @@ else
     <div class="alert alert-warning">
         <p><?php $this->_('cerberus.client.ticket.message.deleted'); ?></p>
 	</div>
-    <?php elseif ( !empty(Configure::get('cerberus.readonly.groups.ids')) && in_array($ticket->bucket_group_id, Configure::get('cerberus.readonly.groups.ids')) ): ?>
-    <div class="alert alert-warning">
-        <p><?php $this->_('cerberus.client.ticket.message.archived'); ?></p>
+    <?php elseif ($view_only): ?>
+    <div class="alert alert-warning text-center">
+        <p><?php $this->_('cerberus.client.ticket.message.view-only'); ?></p>
 	</div>
     <?php else: ?>
 
@@ -251,7 +251,20 @@ else
         ?>
         <div class="col-md-12 response<?php echo ($this->Html->ifSet($reply->worker_id) != false ? ' staff' : '');?>">
             <div class="ticket-message">
-<?php echo $this->Html->hyperlink($this->Html->safe($this->Html->ifSet($reply->content))); ?>
+<?php
+foreach ($this->CerberusQuotes->segments($this->Html->ifSet($reply->content), (int) Configure::get('cerberus.quote.collapse.min_lines')) as $segment_num => $segment) {
+    if ($segment['type'] == 'quote') {
+        $quote_id = 'ticket-quote-' . $num . '-' . $segment_num;
+        $expand_label = ($segment['lines'] == 1
+            ? $this->_('cerberus.client.ticket.quote.expand.single', true)
+            : sprintf($this->_('cerberus.client.ticket.quote.expand', true), $segment['lines'])
+        );
+?><div class="my-2"><button type="button" class="btn btn-sm btn-outline-secondary ticket-quote-toggle" data-toggle="collapse" data-target="#<?php echo $this->Html->safe($quote_id);?>" aria-expanded="false" aria-controls="<?php echo $this->Html->safe($quote_id);?>"><span class="ticket-quote-show"><?php echo $this->Html->safe($expand_label);?></span><span class="ticket-quote-hide"><?php $this->_('cerberus.client.ticket.quote.hide');?></span></button></div><div class="collapse font-italic" id="<?php echo $this->Html->safe($quote_id);?>"><?php echo $this->Html->hyperlink($this->Html->safe($segment['text']));?></div><?php
+    } else {
+        echo $this->Html->hyperlink($this->Html->safe($segment['text']));
+    }
+}
+?>
                 </div>
             </div>
         </div>

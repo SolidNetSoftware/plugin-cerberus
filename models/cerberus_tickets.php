@@ -7,13 +7,42 @@ class CerberusTickets extends CerberusModel {
         parent::__construct();
     }
 
+    // Cerb search filter limiting tickets to the group and bucket pairs assigned to a department in Blesta.
+    // Returns null when no department exists, meaning no ticket is visible.
+    private function getDepartmentScope()
+    {
+        Loader::loadModels($this, ['Cerberus.CerberusDepartments']);
+
+        $pairs = [];
+        foreach(array_keys($this->CerberusDepartments->getAccessMap()) as $pair) {
+            list($group, $bucket) = explode(':', $pair);
+            $pairs[] = sprintf('(group.id:%d bucket.id:%d)', $group, $bucket);
+        }
+
+        return empty($pairs) ? null : '(' . implode(' OR ', $pairs) . ')';
+    }
+
+    private function emptyResult()
+    {
+        $output = new stdClass();
+        $output->count = 0;
+        $output->results = [];
+        return $output;
+    }
+
     public function getTicket($ticket_mask, $org_id)
     {
         if($ticket_mask == false || $org_id === false)
             return array();
 
+        // Ticket masks are letters, digits and dashes. Anything else could alter the search query
+        $scope = $this->getDepartmentScope();
+        if(!preg_match('/^[A-Za-z0-9\-]+$/', $ticket_mask) || $scope === null)
+            return $this->emptyResult();
+
+        $org_id = (int) $org_id;
         $query = http_build_query([
-            'q'         => "mask:$ticket_mask org.id:$org_id",
+            'q'         => "mask:$ticket_mask org.id:$org_id $scope",
             'expand'    => 'bucket_,group_,custom_,latest_message_,bucket_replyto_,group_replyto_,initial_message_sender_,requesters,requester_emails,latest_message_headers',
         ]);
 
@@ -122,8 +151,17 @@ class CerberusTickets extends CerberusModel {
         $orderBy = ""; // ASC
         if($order == 'desc') $orderBy = "-"; // DESC
 
+        $scope = $this->getDepartmentScope();
+        if($scope === null)
+            return $this->emptyResult();
+
+        // The sort is user supplied and must not be able to alter the search query
+        if(!preg_match('/^[A-Za-z_]+$/', $sort))
+            $sort = 'updated';
+
+        $org_id = (int) $org_id;
         $query = http_build_query([
-            'q'         => "org.id:$org_id status:$status_value limit:$limit page:$page sort:{$orderBy}{$sort}",
+            'q'         => "org.id:$org_id $scope status:$status_value limit:$limit page:$page sort:{$orderBy}{$sort}",
             'expand'    => "bucket_,group_"
         ]);
 
@@ -138,11 +176,13 @@ class CerberusTickets extends CerberusModel {
         $status = array( 'waiting' => 0, 'open' => 0, 'closed' => 0 );
 
         // return an empty ticket count
-        if($org_id === false)
+        $scope = $this->getDepartmentScope();
+        if($org_id === false || $scope === null)
             return $status;
 
+        $org_id = (int) $org_id;
         $query = http_build_query([
-            'q'             => "org.id:$org_id limit:0 page:1",
+            'q'             => "org.id:$org_id $scope limit:0 page:1",
             'subtotals[]'   => 'status'
         ]);
 

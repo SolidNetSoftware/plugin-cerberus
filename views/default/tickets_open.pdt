@@ -20,7 +20,7 @@
                 foreach($departments as $department):
         ?>
 
-	                <div class="col-md-6">
+	                <div class="col-md-6 pb-4">
                             <div class="list-group">
 		                <a href="<?php echo $this->Html->safe($base_url_tkt_open); echo $department->id; ?>/" class="list-group-item">
                                     <h4><?php echo $department->name; ?></h4>

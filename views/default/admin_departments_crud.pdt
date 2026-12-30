@@ -1,184 +1,140 @@
 <?php
 echo $this->Html->ifSet($message);
-if(empty($error)):
-$this->Widget->clear();
-$this->Widget->create($widgetText, array('id' => "admin_departments_add"), null);
+
+if (empty($error)):
+    $this->Widget->clear();
+    $this->Widget->create($widgetText, ['id' => 'admin_departments_add'], null);
+
+    $savedGroup = (isset($savedValues) && property_exists($savedValues, 'group') ? $savedValues->group : null);
+    $savedAccess = (isset($savedValues) && property_exists($savedValues, 'access') && $savedValues->access ? $savedValues->access : 'standard');
+    $savedBucket = (isset($savedValues) && property_exists($savedValues, 'bucket') ? $savedValues->bucket : null);
+    $cfValues = (isset($savedValues) && property_exists($savedValues, 'custom_fields') ? json_decode($savedValues->custom_fields) : null);
+    $cfTypes = [
+        'C' => 'Checkbox', 'E' => 'Date', 'F' => 'File', 'I' => 'Multiple File', 'X' => 'Multiple Checkboxes',
+        'N' => 'Number', 'D' => 'Dropdown', 'L' => 'Record Link', 'T' => 'Multiple Lines', 'S' => 'Single Line',
+        'U' => 'URL', 'W' => 'Worker'
+    ];
+
+    $this->Form->create(null, ['id' => 'department']);
 ?>
+    <div class="mb-3">
+        <?php
+        $this->Form->label($this->_('cerberus.admin.departments.title.name', true), 'name', ['class' => 'form-label']);
+        $this->Form->fieldText('name', $this->Html->ifSet($savedValues->name), ['id' => 'name', 'class' => 'form-control', 'required' => 'required']);
+        ?>
+    </div>
+    <div class="mb-3">
+        <?php
+        $this->Form->label($this->_('cerberus.admin.departments.title.description', true), 'description', ['class' => 'form-label']);
+        $this->Form->fieldTextarea('description', $this->Html->ifSet($savedValues->description), ['id' => 'description', 'class' => 'form-control', 'required' => 'required']);
+        ?>
+    </div>
+    <div class="mb-3">
+        <?php $this->Form->label($this->_('cerberus.admin.departments.title.access', true), null, ['class' => 'form-label']); ?>
+        <?php foreach (['standard', 'routed', 'view_only'] as $access): ?>
+        <div class="form-check mb-2">
+            <?php
+            $this->Form->fieldRadio('access', $access, $savedAccess == $access, ['id' => 'access_' . $access, 'class' => 'form-check-input']);
+            $this->Form->label($this->_('cerberus.admin.departments.access.' . $access, true), 'access_' . $access, ['class' => 'form-check-label fw-bold']);
+            ?>
+            <div class="form-text"><?php $this->_('cerberus.admin.departments.access.' . $access . '.desc'); ?></div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <div class="mb-3">
+        <?php $this->Form->label($this->_('cerberus.admin.departments.title.group', true), 'group', ['class' => 'form-label']); ?>
+        <select class="form-select" id="group" name="group">
+            <?php foreach ($groups_buckets as $group): ?>
+                <option value="<?php echo $this->Html->safe($group['groupid']); ?>"<?php echo ($savedGroup !== null && $group['groupid'] == $savedGroup ? ' selected' : ''); ?>><?php echo $this->Html->safe($group['groupname']); ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="mb-3">
+        <?php $this->Form->label($this->_('cerberus.admin.departments.title.bucket', true), 'bucket', ['class' => 'form-label']); ?>
+        <select class="form-select" id="bucket" name="bucket">
+            <?php foreach ($groups_buckets as $group): ?>
+                <?php foreach ($group['buckets'] as $bucket): ?>
+                    <option data-group-id="<?php echo $this->Html->safe($group['groupid']); ?>" value="<?php echo $this->Html->safe($bucket['bucketid']); ?>"<?php echo ($savedBucket !== null && $bucket['bucketid'] == $savedBucket ? ' selected' : ''); ?>><?php echo $this->Html->safe($bucket['bucketname']); ?></option>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        </select>
+    </div>
 
-<div class="inner">
-    <?php $this->Form->create(null, ['id'=>'department']);?>
-	<div class="pad">
-            <ul>
-		<li>
-            <?php
-                $this->Form->label($this->_('cerberus.admin.departments.title.name', true), 'name');
-                $this->Form->fieldText('name', $this->Html->ifSet($savedValues->name), ['id' => 'name']);
-            ?>
-		</li>
-		<li>
-            <?php
-                $this->Form->label($this->_('cerberus.admin.departments.title.description', true), 'description');
-                $this->Form->fieldTextarea('description', $this->Html->ifSet($savedValues->description), ['id' => 'description']);
-            ?>
-		</li>	
-        <li>
-            <?php
-                $this->Form->label($this->_('cerberus.admin.departments.title.group', true), 'group');
-            ?>
-                    <select class="group" name="group">
-                        <?php foreach($groups_buckets as $group): ?>
-                            <option <?php if( isset($savedValues) && property_exists($savedValues, 'group') && $group['groupid'] == $savedValues->{'group'}) : ?>selected<?php endif; ?> value="<?php echo $group['groupid'] ?>"><?php echo $group['groupname'] ?></option>
-                        <?php endforeach; ?>
-                    </select>
-		</li>
-		<li>
+    <div class="table-responsive mb-3">
+        <table class="table table-hover mb-0" id="custom_fields">
+            <thead>
+                <tr>
+                    <th><?php $this->_('cerberus.admin.departments.title.custom_field'); ?></th>
+                    <th><?php $this->_('cerberus.admin.departments.title.default'); ?></th>
+                    <th class="text-center"><?php $this->_('cerberus.admin.departments.title.visible'); ?></th>
+                    <th class="text-center"><?php $this->_('cerberus.admin.departments.title.required'); ?></th>
+                </tr>
+            </thead>
+            <tbody>
                 <?php
-                    $this->Form->label($this->_('cerberus.admin.departments.title.bucket', true), 'bucket');
+                $cfCount = 0;
+                foreach ($custom_fields->results as $cf):
+                    if (in_array($cf->type, $ignoreFields) || in_array($cf->name, ['service_url', 'client_url'])) {
+                        continue;
+                    }
+                    $cfCount++;
+                    $visible = !empty($cfValues) && property_exists($cfValues, $cf->id);
+                    $required = $visible && $cfValues->{$cf->id};
                 ?>
-                    <select class="bucket" name="bucket">
-                        <?php foreach($groups_buckets as $group): ?>
-                            <?php foreach($group['buckets'] as $bucket): ?>
-                                <option <?php if( isset($savedValues) && property_exists($savedValues, 'bucket') && $bucket['bucketid'] == $savedValues->bucket) : ?>selected<?php endif;?> data-group-id="<?php echo $group['groupid'] ?>" value="<?php echo $bucket['bucketid'] ?>"><?php echo $bucket['bucketname'] ?></option>
-                            <?php endforeach; ?>
-                        <?php endforeach; ?>
-                    </select>
-		</li>
-            </ul>
-            
-            <table class="table" id="custom_fields">
-                <tbody>
-                    <tr class="heading_row">
-                        <td><span><?php $this->_("cerberus.admin.departments.title.custom_field"); ?></span></th>
-                        <td><span><?php $this->_("cerberus.admin.departments.title.default"); ?></span></th>
-                        <td><span><?php $this->_("cerberus.admin.departments.title.visible"); ?></span></th>
-                        <td><span><?php $this->_("cerberus.admin.departments.title.required"); ?></span></th>
-                    </tr>
-                   
-                    <?php
-                        $cfValues = null; 
-                        if(isset($savedValues) && property_exists($savedValues, 'custom_fields')) {
-                            $cfValues = json_decode($savedValues->custom_fields);
-                        }
-                    ?>
-                    <?php foreach($custom_fields->results as $key => $cf):
-                                                //if( !(in_array($cf->{'type'}, $ignoreFields) || $cf->{'name'} == 'service_id' || $cf{'name'} == 'contact_id') ):
-                                                if( !(in_array($cf->{'type'}, $ignoreFields) || $cf->{'name'} == 'service_url' || $cf->{'name'} == 'client_url') ):
-                                                switch ($cf->{'type'}){
-                                                    case 'C': 
-                                                        $cf->{'type'} = 'Checkbox';
-                                                    break;
+                <tr>
+                    <td><?php echo $this->Html->safe(isset($cfTypes[$cf->type]) ? $cfTypes[$cf->type] : 'Undefined'); ?></td>
+                    <td><?php echo $this->Html->safe($cf->name); ?></td>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input cf-visible" name="customfields[<?php echo $this->Html->safe($cf->id); ?>]" value="1" data-cf-id="<?php echo $this->Html->safe($cf->id); ?>"<?php echo ($visible ? ' checked' : ''); ?>>
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input cf-required" name="required_customfield[<?php echo $this->Html->safe($cf->id); ?>]" value="1" data-cf-id="<?php echo $this->Html->safe($cf->id); ?>"<?php echo ($required ? ' checked' : ''); ?><?php echo (!$visible ? ' disabled' : ''); ?>>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+                <?php if ($cfCount === 0): ?>
+                <tr>
+                    <td colspan="4" class="text-center text-muted"><?php $this->_('cerberus.admin.departments.title.no_custom_fields'); ?></td>
+                </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 
-                                                    case 'E': 
-                                                        $cf->{'type'} = 'Date';
-                                                    break;
-
-                                                    case 'F': 
-                                                        $cf->{'type'} = 'File';
-                                                    break;
-
-                                                    case 'I': 
-                                                        $cf->{'type'} = 'Multiple File';
-                                                    break;
-
-                                                    case 'X': 
-                                                        $cf->{'type'} = 'Multiple Checkboxes';
-                                                    break;
-
-                                                    case 'N': 
-                                                        $cf->{'type'} = 'Number';
-                                                    break;
-
-                                                    case 'D': 
-                                                        $cf->{'type'} = 'Dropdown';
-                                                    break;
-
-                                                    case 'L': 
-                                                        $cf->{'type'} = 'Record Link';
-                                                    break;
-
-                                                    case 'T': 
-                                                        $cf->{'type'} = 'Multiple Lines';
-                                                    break;
-
-                                                    case 'S': 
-                                                        $cf->{'type'} = 'Single Line';
-                                                    break;
-
-                                                    case 'U': 
-                                                        $cf->{'type'} = 'URL';
-                                                    break;
-
-                                                    case 'W': 
-                                                        $cf->{'type'} = 'Worker';
-                                                    break;
-
-                                                    default :
-                                                        $cf->{'type'} = 'Undefinded';
-                                                    break;
-                                                }
-
-                                            ?>
-                                            <tr class="expand">
-                                                <td><?php echo $cf->{'type'}; ?></td>
-                                                <td><?php echo $cf->{'name'}; ?></td>
-
-<td><input type="checkbox" <?php if(!empty($cfValues) && property_exists($cfValues, $cf->id)): ?>checked<?php endif;?> name="customfields[<?php echo $cf->id; ?>]" value="1"></td>
-                                                
-<td><input type="checkbox" <?php if(!empty($cfValues) && property_exists($cfValues, $cf->id) && $cfValues->{$cf->id}): ?>checked<?php elseif (!(empty($cfValues)) && !property_exists($cfValues, $key) || empty($cfValues)): ?>disabled<?php endif;?> name="required_customfield[<?php echo $cf->id; ?>]" value="1"></td>
-                                            </tr>
-
-                                            <?php endif; endforeach; ?>
-                                            <?php if(empty($customfields)): ?>
-                                                <tr class="expand">
-                                                    <td colspan="4"><?php $this->_('cerberus.admin.departments.title.no_custom_fields', true); ?> </td>
-                                                </tr>
-                                            <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="button_row">
-            <?php $this->Form->fieldSubmit('add-department', $widgetText, ['class' => 'btn btn-primary pull-right']); ?>
-        </div>
-	<?php $this->Form->end();?>
-</div>
-
+    <div class="text-end">
+        <?php $this->Form->fieldSubmit('add-department', $widgetText, ['class' => 'btn btn-primary']); ?>
+    </div>
 <?php
-$this->Widget->end();
+    $this->Form->end();
+    $this->Widget->end();
 ?>
 <script type="text/javascript">
-    $(document).ready(function () {
-        
-        $('select.group').each(function() {
-            var groupid = $($(this)).val();
-            var bucket = $($(this)).parent('li').parent('ul').find('.bucket');
-            bucket.find('option').hide();
-            bucket.find('option[data-group-id="'+groupid+'"]').show();
+document.addEventListener('DOMContentLoaded', function () {
+    var group = document.getElementById('group');
+    var bucket = document.getElementById('bucket');
+    var allBuckets = Array.prototype.slice.call(bucket.options);
+
+    function filterBuckets() {
+        var current = bucket.value;
+        bucket.innerHTML = '';
+        var matching = allBuckets.filter(function (o) { return o.dataset.groupId === group.value; });
+        matching.forEach(function (o) { bucket.appendChild(o); });
+        var keep = matching.filter(function (o) { return o.value === current; })[0];
+        bucket.value = keep ? keep.value : (matching.length ? matching[0].value : '');
+    }
+
+    filterBuckets();
+    group.addEventListener('change', filterBuckets);
+
+    document.querySelectorAll('#custom_fields .cf-visible').forEach(function (visible) {
+        visible.addEventListener('change', function () {
+            var required = document.querySelector('.cf-required[data-cf-id="' + visible.dataset.cfId + '"]');
+            required.disabled = !visible.checked;
+            if (!visible.checked) {
+                required.checked = false;
+            }
         });
-        
-        $('body').on('click', 'select.group', function(){
-            var groupid = $($(this)).val();
-            var bucket = $($(this)).parent('li').parent('ul').find('.bucket');
-            bucket.find('option').hide();
-            bucket.find('option[data-group-id="'+groupid+'"]').show();
-            bucket.find('option[data-group-id="'+groupid+'"]').attr('selected','selected');
-        });
-        
-        $('body').on('click', 'input[name*="customfields"]', function(){
-           var val = $(this).is(":checked");
-           var name = $(this).attr('name');
-           var name = name.substring(name.lastIndexOf("[")+1,name.lastIndexOf("]"));
-           
-           if(val == false)
-           {
-               $('input[name="required_customfield['+name+']"]').prop('disabled', true);
-               $('input[name="required_customfield['+name+']"]').prop('checked', false);
-           }
-           else
-           {
-               $('input[name="required_customfield['+name+']"]').prop('disabled', false);
-           }
-        });
-    });    
+    });
+});
 </script>
 <?php endif; ?>

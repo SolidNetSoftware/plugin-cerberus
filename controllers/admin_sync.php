@@ -32,12 +32,6 @@ class AdminSync extends CerberusController
         );
     }
 
-    public function cron()
-    {
-        $sync = new Sync();
-        $sync->runSyncJob();
-    }
-
     public function create()
     {
         if(empty($this->post) || !array_key_exists('create-sync', $this->post)) {

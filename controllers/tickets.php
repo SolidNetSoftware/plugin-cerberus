@@ -48,7 +48,7 @@ class Tickets extends CerberusController
         $this->structure->setDefaultView(APPDIR);
         $this->structure->setView(null, $this->origStructureView);
 
-		Loader::loadHelpers($this, array('Date'));
+		Loader::loadHelpers($this, array('Date', 'Cerberus.CerberusQuotes'));
         Loader::loadComponents($this, array('Input','Record'));
         Loader::loadModels($this, array(
             'Cerberus.CerberusConfig',
@@ -168,11 +168,21 @@ class Tickets extends CerberusController
     {
         $department_id  = (isset($this->get[0])) ? $this->get[0] : false;
 
+        // Clients can only open tickets in standard departments
+        if($department_id !== false && $this->CerberusDepartments->getAccessById($department_id) != CerberusDepartments::ACCESS_STANDARD)
+        {
+            $this->flashMessage('error', Language::_('cerberus.client.ticket.message.no-dept', true));
+            $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_OPEN));
+            return;
+        }
+
         // Default case: Show a list of departments to select
         if($department_id === false && empty($this->post))
         {
             $this->setVariables(array(
-                'departments'       => $this->CerberusDepartments->getAll(),
+                'departments'       => array_filter($this->CerberusDepartments->getAll(), function($department) {
+                    return $department->access == CerberusDepartments::ACCESS_STANDARD;
+                }),
                 'base_url_tkt_open' => $this->getURL(self::PLUGIN_BASE_TKT_OPEN)
             ));
             return;
@@ -308,7 +318,7 @@ class Tickets extends CerberusController
         $org_id = $this->CerberusMapping->getCerbOrg($this->client->id);
         $ticket = $this->CerberusTickets->getTicket($ticket_mask, $org_id);
 
-        // Verify the department exists for the specific blesta company
+        // The ticket must exist, belong to the client's org and be in a group and bucket assigned to a department
         if($ticket_mask == false || $ticket->count == 0)
         {
             $this->flashMessage('error', sprintf(Language::_('cerberus.client.ticket.message.404', true), $ticket_mask));
@@ -322,16 +332,10 @@ class Tickets extends CerberusController
             return;
         }
 
-        // Verify a blesta department has been created for this ticket
+        // The ticket was found, so its group and bucket belong to a department of this company
         $this->CerberusDepartments->group = $ticket->results[0]->group_id;
         $this->CerberusDepartments->bucket = $ticket->results[0]->bucket_id;
         $blesta_department = $this->CerberusDepartments->get();
-        if(!isset($blesta_department->id))
-        {
-            $this->flashMessage('error', Language::_('cerberus.client.ticket.message.no-dept', true));
-            $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_ERROR));
-            return;
-        }
 
         $order_by = ($this->CerberusConfig->get()->sort_descending) ? 'desc' : 'asc';
         $messages = $this->CerberusTickets->getTicketMessages($ticket->results[0]->id, true, $order_by);
@@ -343,7 +347,7 @@ class Tickets extends CerberusController
         $ticket->results[0]->status_label = $this->status_to_label($ticket->results[0]->status);
         $fields = $this->CerberusTickets->getCustomFields();
 
-        $show_fields = json_decode($blesta_department->custom_fields, true);
+        $show_fields = json_decode($blesta_department->custom_fields ?? '[]', true) ?: [];
         foreach($fields->results as $field)
         {
             if( isset($show_fields[$field->id]) && /*$show_fields[$field->id] &&*/
@@ -369,6 +373,7 @@ class Tickets extends CerberusController
 
         $this->setVariables(array(
             'ticket'                => $ticket->results[0],
+            'view_only'             => ($blesta_department->access == CerberusDepartments::ACCESS_VIEW_ONLY),
             'messages'              => $messages->results,
             'service'               => $ticketService,
 
@@ -420,7 +425,7 @@ class Tickets extends CerberusController
             return false;
         }
 
-        $this->flashMessage('error', Lsprintf(Language::_('cerberus.client.ticket.message.attachment.404', true), $ticket_mask));
+        $this->flashMessage('error', sprintf(Language::_('cerberus.client.ticket.message.attachment.404', true), $ticket_mask));
         $this->redirect($this->getURL(self::PLUGIN_BASE_TKT));
     }
 
@@ -444,6 +449,13 @@ class Tickets extends CerberusController
         {
             $this->flashMessage('error', sprintf(Language::_('cerberus.client.ticket.message.404', true), $ticket_mask));
             $this->redirect($this->getURL(self::PLUGIN_BASE_TKT));
+            return;
+        }
+
+        if($this->CerberusDepartments->getAccess($ticket->results[0]->group_id, $ticket->results[0]->bucket_id) == CerberusDepartments::ACCESS_VIEW_ONLY)
+        {
+            $this->flashMessage('error', Language::_('cerberus.client.ticket.message.view-only', true));
+            $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_VIEW) . $ticket_mask . '/');
             return;
         }
 

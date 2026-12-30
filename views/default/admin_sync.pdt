@@ -1,66 +1,56 @@
 <?php
 echo $this->Html->ifSet($message);
 
-if(empty($error)):
+if (empty($error)):
+    $this->Widget->clear();
+    $this->Widget->create($this->_('cerberus.admin.navbar.sync', true), ['id' => 'admin_sync'], $this->Html->ifSet($render_section, null));
 ?>
-
+<p><?php $this->_('cerberus.admin.sync.info', false); ?></p>
 <?php
-$this->Widget->clear();
-$this->Widget->create($this->_('cerberus.admin.navbar.sync', true), array('id'=>"admin_sync"), $this->Html->ifSet($render_section, null));
-?>
-<div class="inner">
-<?php $this->_('cerberus.admin.sync.info', false); ?>
-<br /><br />
-<?php $this->Form->create($base_url_sync_create, array('id' => "sync_create", 'enctype' => "multipart/form-data")); ?>
-<?php $this->Form->fieldSubmit('create-sync', $this->_('cerberus.admin.sync.button.create', true), array('class' => 'btn btn-primary')); ?>
-<?php
+$this->Form->create($base_url_sync_create, ['id' => 'sync_create', 'enctype' => 'multipart/form-data']);
+$this->Form->fieldSubmit('create-sync', $this->_('cerberus.admin.sync.button.create', true), ['class' => 'btn btn-primary']);
 $this->Form->end();
 ?>
-</div>
 <?php
-$this->Widget->end(); 
-?>
+    $this->Widget->end();
 
-<?php
-$this->Widget->clear();
-$this->Widget->create($this->_('cerberus.admin.sync.jobs', true), array('id'=>"admin_sync_jobs"), $this->Html->ifSet($render_section, null));
+    $this->Widget->clear();
+    $this->Widget->setBodyWrapper(false);
+    $this->Widget->create($this->_('cerberus.admin.sync.jobs', true), ['id' => 'admin_sync_jobs'], $this->Html->ifSet($render_section, null));
+
+    if (!empty($sync_jobs)):
 ?>
-<div class="inner">
-<table class="table" id="departments">
-    <tbody>
-        <tr class="heading_row">
-            <td>
-                <?php $this->_('cerberus.admin.sync.created');?>
-            </td>
-            <td>
-                <?php $this->_('cerberus.admin.sync.updated');?>
-            </td>
-            <td>
-                <?php $this->_('cerberus.admin.sync.status');?>
-            </td>
-            <td>
-                <?php $this->_('cerberus.admin.sync.completed');?>
-            </td>
-            <td>
-                <?php $this->_('cerberus.admin.sync.total');?>
-            </td>
-        </tr>
-       
-        <?php 
-        foreach($sync_jobs as $job): ?>
-        <tr class="department_staff">
-            <td><?php echo $this->Date->cast($this->Html->ifSet($job->date_created), Configure::get('cerberus.message_date_format')); ?></td>
-            <td><?php echo $this->Date->cast($this->Html->ifSet($job->date_updated), Configure::get('cerberus.message_date_format')); ?></td>
-            <td><?php echo $job->status; ?></td>
-            <td><?php echo $job->completed; ?></td>
-            <td><?php echo $job->total; ?></td>
-        </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table table-hover mb-0" id="sync_jobs">
+        <thead>
+            <tr>
+                <th><?php $this->_('cerberus.admin.sync.created'); ?></th>
+                <th><?php $this->_('cerberus.admin.sync.updated'); ?></th>
+                <th><?php $this->_('cerberus.admin.sync.status'); ?></th>
+                <th><?php $this->_('cerberus.admin.sync.completed'); ?></th>
+                <th><?php $this->_('cerberus.admin.sync.total'); ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($sync_jobs as $job): ?>
+            <tr>
+                <td><?php echo $this->Date->cast($this->Html->ifSet($job->date_created), Configure::get('cerberus.message_date_format')); ?></td>
+                <td><?php echo $this->Date->cast($this->Html->ifSet($job->date_updated), Configure::get('cerberus.message_date_format')); ?></td>
+                <td><?php echo $this->Html->safe($job->status); ?></td>
+                <td><?php echo $this->Html->safe($job->completed); ?></td>
+                <td><?php echo $this->Html->safe($job->total); ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
-
-<?php $this->Widget->end(); ?>
-
-
+<?php else: ?>
+<div class="card-body text-center text-muted py-5">
+    <i class="bi bi-arrow-repeat fs-1 mb-3 d-block"></i>
+    <?php $this->_('cerberus.admin.sync.no_jobs'); ?>
+</div>
 <?php endif; ?>
+<?php
+    $this->Widget->end();
+endif;
+?>

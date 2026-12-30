@@ -28,13 +28,17 @@
     border-radius: 0px;
 
     white-space: pre-wrap; 
-    font-family:monospace;
+    font-family: monospace;
 }
 
 .ticket-message-reply {
-    font-family:monospace;
+    font-family: monospace;
 }
 
+.ticket-quote-toggle[aria-expanded="true"] .ticket-quote-show,
+.ticket-quote-toggle[aria-expanded="false"] .ticket-quote-hide {
+    display: none;
+}
 
 
 /* SupportManager plugin */

@@ -1,74 +1,73 @@
 <?php
 echo $this->Html->ifSet($message);
 
-  $add_button = [
-    [
-      'icon' => 'fa fa-plus',
-      'name' => $this->_("cerberus.admin.departments.button.create", true),
-      'attributes' => [
-        'title' => $this->_("cerberus.admin.departments.button.create", true),
-        'href' => $this->Html->safe($base_url_dept_add)
-      ]
-    ]
-  ];
+if (empty($error)):
+    $this->Widget->clear();
+    $this->Widget->setLinkButtons([
+        [
+            'icon' => 'bi bi-plus-lg',
+            'name' => '',
+            'attributes' => [
+                'title' => $this->_('cerberus.admin.departments.button.create', true),
+                'href' => $this->Html->safe($base_url_dept_add)
+            ]
+        ]
+    ]);
+    $this->Widget->setBodyWrapper(false);
+    $this->Widget->create($this->_('cerberus.admin.departments.title', true), ['id' => 'admin_department'], $this->Html->ifSet($render_section, null));
 
-
-if(empty($error)):
-$this->Widget->clear();
-$this->Widget->setLinkButtons($add_button);
-$this->Widget->create($this->_("cerberus.admin.departments.title", true), array('id'=>"admin_department"), $this->Html->ifSet($render_section, null));
+    if (!empty($departments)):
 ?>
-<div class="inner">
-<table class="table" id="departments">
-    <tbody>
-        <tr class="heading_row">
-            <td>
-                <span>
-                    <a href="<?php echo $this->Html->safe($base_url_dept . "?sort=name&order=" . ($sort == "name" ? $negate_order : $order));?>" 
-                       class="ajax<?php echo $this->Html->safe($sort == "name" ? " " . $order : "");?>">
-                        <?php $this->_("cerberus.admin.departments.title.name");?>
+<div class="table-responsive">
+    <table class="table table-hover mb-0" id="departments">
+        <thead>
+            <tr>
+                <?php foreach (['name' => 'cerberus.admin.departments.title.name', 'description' => 'cerberus.admin.departments.title.description', 'access' => 'cerberus.admin.departments.title.access'] as $column => $label): ?>
+                <th>
+                    <a href="<?php echo $this->Html->safe($base_url_dept . '?sort=' . $column . '&order=' . ($sort == $column ? $negate_order : $order)); ?>" class="ajax text-decoration-none">
+                        <?php $this->_($label); ?>
+                        <?php if ($sort == $column): ?>
+                            <i class="bi bi-chevron-<?php echo $order == 'asc' ? 'up' : 'down'; ?>"></i>
+                        <?php endif; ?>
                     </a>
-                </span>
-            </td>
-            <td>
-                <span>
-                    <a href="<?php echo $this->Html->safe($base_url_dept . "?sort=description&order=" . ($sort == "description" ? $negate_order : $order));?>" 
-                       class="ajax<?php echo $this->Html->safe($sort == "description" ? " " . $order : "");?>">
-                           <?php $this->_("cerberus.admin.departments.title.description");?>
+                </th>
+                <?php endforeach; ?>
+                <th class="text-end"><?php $this->_('cerberus.admin.departments.title.options'); ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($departments as $dept): ?>
+            <tr>
+                <td><?php echo $this->Html->safe($dept->name); ?></td>
+                <td><?php echo $this->Html->safe($this->Html->ifSet($dept->description)); ?></td>
+                <td>
+                    <span class="badge bg-<?php echo ['standard' => 'success', 'routed' => 'info', 'view_only' => 'secondary'][$dept->access] ?? 'secondary'; ?>"><?php $this->_('cerberus.admin.departments.access.' . $dept->access); ?></span>
+                </td>
+                <td class="text-end">
+                    <a href="<?php echo $this->Html->safe(sprintf($base_url_dept_edit, $dept->id)); ?>" class="btn btn-sm btn-outline-secondary" title="<?php $this->_('cerberus.admin.departments.button.edit'); ?>">
+                        <i class="bi bi-pencil"></i>
                     </a>
-                </span>
-            </td>
-            <td class="last"><span>Options</span></td>
-        </tr>
-        
-        <?php foreach($departments as $dept): ?>
-        <tr class="department_staff">
-            <td><?php echo $this->Html->_($dept->name); ?></td>
-            <td><?php echo $this->Html->ifSet($dept->description); ?></td>
-            <td class="last">
-                <a href="<?php echo sprintf($base_url_dept_edit, $dept->id); ?>"><?php $this->_("cerberus.admin.departments.button.edit");?></a>,
-                <?php
-                $this->Form->create($this->Html->ifSet($base_url_dept_delete));
-                $this->Form->fieldHidden("id", $this->Html->ifSet($dept->id));
-                ?>
-                <a href="<?php echo $base_url_dept_delete; ?>" class="manage" rel="<?php echo sprintf($this->_("cerberus.admin.departments.delete.confirm", true), $dept->name);?>"><?php echo $this->_("cerberus.admin.departments.delete", true);?></a>
-                <?php
-                $this->Form->end();
-                ?>
-            </td>
-        </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+                    <?php
+                    $this->Form->create($this->Html->ifSet($base_url_dept_delete), ['class' => 'd-inline']);
+                    $this->Form->fieldHidden('id', $this->Html->ifSet($dept->id));
+                    ?>
+                    <button type="button" class="btn btn-sm btn-outline-danger modal-confirm-delete" data-confirm-message="<?php echo $this->Html->safe(sprintf($this->_('cerberus.admin.departments.delete.confirm', true), $dept->name)); ?>" title="<?php $this->_('cerberus.admin.departments.delete'); ?>">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    <?php $this->Form->end(); ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
-
-<?php $this->Widget->end(); ?>
-
-
-<script>
-    $(document).ready(function(){
-       $('#departments a.manage[rel]').blestaModalConfirm({base_url: '<?php echo $this->base_uri; ?>', close: 'close', submit: true}); 
-    });
-</script>
-
+<?php else: ?>
+<div class="card-body text-center text-muted py-5">
+    <i class="bi bi-building fs-1 mb-3 d-block"></i>
+    <?php $this->_('cerberus.admin.departments.no_results'); ?>
+</div>
 <?php endif; ?>
+<?php
+    $this->Widget->end();
+endif;
+?>

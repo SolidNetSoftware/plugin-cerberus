@@ -18,8 +18,6 @@ Configure::set('cerberus.tktCustomFieldName.service_url', 'service_url');
 
 Configure::set('cerberus.message_date_format', 'F jS, Y \a\t h:i A');
 
-// A list of group ids where clients are not able to respond
-// to tickets. Useful for moving tickets to an archive group or
-// havings tickets used as logs for services, actions, etc.
-// An empty array means allow all (default)
-Configure::set('cerberus.readonly.groups.ids', []);
+// Quoted lines (starting with > or &gt;) in ticket messages are collapsed behind
+// a button when this many or more are grouped together. 0 disables collapsing.
+Configure::set('cerberus.quote.collapse.min_lines', 3);

@@ -50,24 +50,25 @@ class AdminDepartments extends CerberusController
     // might be able to use /records/search .. some how?
     public function add()
     {
-        if(!empty($this->post)) {
-            $this->CerberusDepartments->load($this->prepareData($this->post), FALSE);
-            $this->CerberusDepartments->upsert();
+        $saved = new stdClass();
 
-            $this->flashMessage('message', sprintf(Language::_('cerberus.admin.departments.message.created', true), $this->post['name']));
-            $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
+        if(!empty($this->post)) {
+            $data = $this->prepareData($this->post);
+            $errors = $this->validate($data);
+
+            if(empty($errors)) {
+                $this->CerberusDepartments->load($data, FALSE);
+                $this->CerberusDepartments->upsert();
+
+                $this->flashMessage('message', sprintf(Language::_('cerberus.admin.departments.message.created', true), $data['name']));
+                $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
+            }
+
+            $this->setMessage('error', $errors, false, null, false);
+            $saved = (object) $data;
         }
 
-        $this->setVariables(array(
-            'base_url' => $this->getURL(self::PLUGIN_BASE_DEPT),
-            'base_url_dept' => $this->getURL(self::PLUGIN_BASE_DEPT),
-            'ignoreFields' => $this->ignoreFields,
-            'groups_buckets' => $this->CerberusGroups->getAllBuckets(),
-            'custom_fields' => $this->CerberusTickets->getCustomFields(),
-            'savedValues' => new stdClass(),
-            'widgetText' => Language::_('cerberus.admin.departments.button.create', true)
-        ));
-        $this->render('admin_departments_crud');
+        $this->renderForm($saved, Language::_('cerberus.admin.departments.button.create', true));
     }
 
     public function edit()
@@ -76,32 +77,29 @@ class AdminDepartments extends CerberusController
         if ( !empty($this->get) && empty($this->post) && isset($this->get[0]) ) {
             $this->CerberusDepartments->id = $this->get[0];
             $department = $this->CerberusDepartments->get();
-            $this->setVariables(array(
-                'base_url' => $this->getURL(self::PLUGIN_BASE_DEPT),
-                'base_url_dept' => $this->getURL(self::PLUGIN_BASE_DEPT),
-                'ignoreFields' => $this->ignoreFields,
-                'groups_buckets' => $this->CerberusGroups->getAllBuckets(),
-                'custom_fields' => $this->CerberusTickets->getCustomFields(),
-                'savedValues' => $department,
-                'widgetText' => Language::_('cerberus.admin.departments.title.edit', true)
-            ));
             if(empty($department->name)) {
                 $this->flashMessage('error', Language::_('cerberus.admin.config.error.post', true));
                 $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
             }
-            $this->render('admin_departments_crud');
+            $this->renderForm($department, Language::_('cerberus.admin.departments.title.edit', true));
 
         // Update existing department
         } else if ( !empty($this->get) && !empty($this->post) && isset($this->get[0]) ) {
 
             $data = $this->prepareData($this->post);
             $data['id'] = $this->get[0];
+            $errors = $this->validate($data, $data['id']);
 
-            $this->CerberusDepartments->load($data, FALSE);
-            $this->CerberusDepartments->upsert();
+            if(empty($errors)) {
+                $this->CerberusDepartments->load($data, FALSE);
+                $this->CerberusDepartments->upsert();
 
-            $this->flashMessage('message', sprintf(Language::_('cerberus.admin.departments.message.edited', true), $this->post['name']));
-            $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
+                $this->flashMessage('message', sprintf(Language::_('cerberus.admin.departments.message.edited', true), $data['name']));
+                $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
+            }
+
+            $this->setMessage('error', $errors, false, null, false);
+            $this->renderForm((object) $data, Language::_('cerberus.admin.departments.title.edit', true));
         } else {
             // return error
             $this->flashMessage('error', Language::_('cerberus.admin.config.error.post', true));
@@ -119,6 +117,38 @@ class AdminDepartments extends CerberusController
         $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
     }
 
+    private function renderForm($savedValues, $widgetText)
+    {
+        $this->setVariables(array(
+            'base_url' => $this->getURL(self::PLUGIN_BASE_DEPT),
+            'base_url_dept' => $this->getURL(self::PLUGIN_BASE_DEPT),
+            'ignoreFields' => $this->ignoreFields,
+            'groups_buckets' => $this->CerberusGroups->getAllBuckets(),
+            'custom_fields' => $this->CerberusTickets->getCustomFields(),
+            'savedValues' => $savedValues,
+            'widgetText' => $widgetText
+        ));
+        $this->render('admin_departments_crud');
+    }
+
+    private function validate(array $data, $exclude_id = null)
+    {
+        $errors = array();
+
+        if($data['name'] === '')
+            $errors['name']['empty'] = Language::_('cerberus.admin.departments.error.name', true);
+        if($data['description'] === '')
+            $errors['description']['empty'] = Language::_('cerberus.admin.departments.error.description', true);
+        if($data['group'] === '' || $data['bucket'] === '')
+            $errors['bucket']['empty'] = Language::_('cerberus.admin.departments.error.group_bucket', true);
+        if(!in_array($data['access'], $this->CerberusDepartments->getAccessTypes(), true))
+            $errors['access']['valid'] = Language::_('cerberus.admin.departments.error.access', true);
+        if(empty($errors['bucket']) && $this->CerberusDepartments->pairExists($data['group'], $data['bucket'], $exclude_id))
+            $errors['bucket']['unique'] = Language::_('cerberus.admin.departments.error.pair', true);
+
+        return $errors;
+    }
+
     private function prepareData(array $data)
     {
         $custom_fields = array();
@@ -131,10 +161,11 @@ class AdminDepartments extends CerberusController
                     $custom_fields[$cfKey] = false;
 
         return array(
-            'name' => $data['name'],
-            'description' => $data['description'],
-            'group' => $data['group'],
-            'bucket' => $data['bucket'],
+            'name' => trim(isset($data['name']) ? $data['name'] : ''),
+            'description' => trim(isset($data['description']) ? $data['description'] : ''),
+            'group' => isset($data['group']) ? $data['group'] : '',
+            'bucket' => isset($data['bucket']) ? $data['bucket'] : '',
+            'access' => isset($data['access']) ? $data['access'] : CerberusDepartments::ACCESS_STANDARD,
             'custom_fields' => json_encode($custom_fields),
             'blesta_company_id' => Configure::get('Blesta.company_id')
         );

@@ -5,6 +5,7 @@ class CerberusDepartments extends CerberusModel
     const ACCESS_STANDARD   = 'standard';
     const ACCESS_ROUTED     = 'routed';
     const ACCESS_VIEW_ONLY  = 'view_only';
+    const ACCESS_PUBLIC     = 'public';
 
     public $id                  = null;
     public $name                = null;
@@ -63,7 +64,7 @@ class CerberusDepartments extends CerberusModel
 
     public function getAccessTypes()
     {
-        return [self::ACCESS_STANDARD, self::ACCESS_ROUTED, self::ACCESS_VIEW_ONLY];
+        return [self::ACCESS_PUBLIC, self::ACCESS_STANDARD, self::ACCESS_ROUTED, self::ACCESS_VIEW_ONLY];
     }
 
     /**

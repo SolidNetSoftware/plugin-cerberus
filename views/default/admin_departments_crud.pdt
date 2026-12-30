@@ -31,7 +31,7 @@ if (empty($error)):
     </div>
     <div class="mb-3">
         <?php $this->Form->label($this->_('cerberus.admin.departments.title.access', true), null, ['class' => 'form-label']); ?>
-        <?php foreach (['standard', 'routed', 'view_only'] as $access): ?>
+        <?php foreach (['public', 'standard', 'routed', 'view_only'] as $access): ?>
         <div class="form-check mb-2">
             <?php
             $this->Form->fieldRadio('access', $access, $savedAccess == $access, ['id' => 'access_' . $access, 'class' => 'form-check-input']);

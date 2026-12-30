@@ -41,7 +41,7 @@ if (empty($error)):
                 <td><?php echo $this->Html->safe($dept->name); ?></td>
                 <td><?php echo $this->Html->safe($this->Html->ifSet($dept->description)); ?></td>
                 <td>
-                    <span class="badge bg-<?php echo ['standard' => 'success', 'routed' => 'info', 'view_only' => 'secondary'][$dept->access] ?? 'secondary'; ?>"><?php $this->_('cerberus.admin.departments.access.' . $dept->access); ?></span>
+                    <span class="badge bg-<?php echo ['standard' => 'success', 'routed' => 'info', 'view_only' => 'secondary', 'public' => 'warning'][$dept->access] ?? 'secondary'; ?>"><?php $this->_('cerberus.admin.departments.access.' . $dept->access); ?></span>
                 </td>
                 <td class="text-end">
                     <a href="<?php echo $this->Html->safe(sprintf($base_url_dept_edit, $dept->id)); ?>" class="btn btn-sm btn-outline-secondary" title="<?php $this->_('cerberus.admin.departments.button.edit'); ?>">

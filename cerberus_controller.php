@@ -26,7 +26,9 @@ class CerberusController extends AppController
     {
         $this->structure->setDefaultView(APPDIR);
         parent::preAction();
-        $this->requireLogin();
+        if (!$this->allowGuest()) {
+            $this->requireLogin();
+        }
 
         $this->view->view          = 'default';
         $this->origStructureView   = $this->structure->view;
@@ -50,6 +52,14 @@ class CerberusController extends AppController
         Loader::load(dirname(__FILE__) . DS . 'cron' . DS . 'sync.php');
 
         $this->Date->setTimezone('UTC', $this->Companies->getSetting($this->company_id, 'timezone')->value);
+    }
+
+    /**
+     * Whether the current action may be used without being logged in
+     */
+    protected function allowGuest()
+    {
+        return false;
     }
 
     protected function getURL($uri)

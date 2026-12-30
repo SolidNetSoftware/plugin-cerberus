@@ -8,6 +8,8 @@ class CerberusConfig extends CerberusModel
     public $cerberus_url            = null;
     public $sort_descending         = null;
     public $attachments_allowed     = null;
+    public $public_human_verification = null;
+    public $public_guest_attachments  = null;
     public $blesta_company_id       = null;
 
     public function __construct()
@@ -47,8 +49,23 @@ class CerberusConfig extends CerberusModel
             'cerberus_url'              => $this->cerberus_url,
             'sort_descending'           => $this->sort_descending,
             'attachments_allowed'       => $this->attachments_allowed,
+            'public_human_verification' => $this->public_human_verification,
+            'public_guest_attachments'  => $this->public_guest_attachments,
             'blesta_company_id'         => $this->blesta_company_id
         ];
+    }
+
+    /**
+     * Whether guests must pass human verification; on until an admin saves the settings with it off
+     */
+    public function humanVerificationRequired()
+    {
+        return $this->public_human_verification === null || (bool) $this->public_human_verification;
+    }
+
+    public function guestAttachmentsAllowed()
+    {
+        return (bool) $this->public_guest_attachments;
     }
 
     public function isValidConnection(&$responseMessage /* REF */)

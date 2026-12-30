@@ -1,0 +1,14 @@
+<div class="col-md-12">
+    <?php
+    $this->WidgetClient->clear();
+    $this->WidgetClient->create($this->_('cerberus.client.public.confirmation.title', true));
+    $this->WidgetClient->startBody();
+    ?>
+        <div class="alert alert-success" role="alert">
+            <?php echo sprintf($this->_('cerberus.client.public.confirmation.message', true), '<strong>' . $this->Html->safe($ticket_mask) . '</strong>'); ?>
+        </div>
+    <?php
+    $this->WidgetClient->endBody();
+    $this->WidgetClient->end();
+    ?>
+</div>

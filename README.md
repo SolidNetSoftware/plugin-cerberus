@@ -1,6 +1,6 @@
 # Blesta Cerb Plugin
 
-Plugin to [Blesta](https://blesta.com/) that enables Blesta clients to create, update, reply, attach files and close tickets in the native Blesta client interface that pushes data to [Cerb](https://cerb.ai/). This plugin replaces the built-in Support Manager with Cerb.
+Plugin to [Blesta](https://blesta.com/) that enables Blesta clients to create, update, reply, attach files and close tickets in the native Blesta client interface that pushes data to [Cerb](https://cerb.ai/). This plugin replaces the need for the built in Support Manager shipped with Blesta.
 
 ## Documentation
 
@@ -8,18 +8,22 @@ Online documentation with install and upgrade guides can be found on the project
 
 ## Support
 
-If you require paid support for installing, upgrading, migrating or using this plugin, [Enterprise Support](https://docs.solidnet.software/enterprise/) is available for purchase. Enterpise support comes with SLA terms of support.
+If you require paid support for installing, upgrading, migrating or using this plugin, [Enterprise Support](https://docs.solidnet.software/enterprise/) is available for purchase. Enterprise support comes with SLA terms.
 
-Otherwise, community based support is offered at no cost by posting on the forum or opening issues within GitHub. Support and Bug Fixes for is offered as best effort with no warrenty.
+Otherwise, community based support is offered at no cost by posting on the forum or opening issues within GitHub. Support and bug fixes are offered as best effort with no warranty.
 
 ## Requirements
 
-Version 1.5.0 of this plugin requires:
-- Blesta 6.0 or greater
-- Cerb 12.0 or greater
-- PHP 8.3 or greater
+Version 1.5.3 of this plugin requires:
+- Blesta 6.x (not 6.1)
+- Cerb 11 or newer
+- PHP 8.3 or newer
 
-Older versions such as 1.3.5 of this plugin work with:
-- Blesta 5.0
-- Cerb 11 and 12
-- PHP 8.2
+Version 1.3.5 of this plugin works with:
+- Blesta 5.x
+- Cerb 11 or newer
+- PHP 8.2 or newer
+
+## Supporting the Project
+
+If you find this plugin useful and would like to support its development, consider purchasing [Enterprise Support](https://docs.solidnet.software/enterprise/) or hosting services from [SolidNetDC](https://solidnetdc.com/).

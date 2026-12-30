@@ -9,6 +9,8 @@ $lang['cerberus.cron.desc'] = 'Cron to handle forced / manual user sync jobs for
 
 // Client Area
 $lang['cerberus.client.navbar.title']   = 'Helpdesk';
+$lang['cerberus.client.navbar.tickets'] = 'View Tickets';
+$lang['cerberus.client.navbar.open']    = 'Open a Ticket';
 $lang['cerberus.client.widget.title']   = 'Helpdesk Tickets';
 $lang['cerberus.client.card.title']     = 'Tickets';
 
@@ -25,7 +27,11 @@ $lang['cerberus.admin.config.api.url']          = 'Base URL (https://example.com
 $lang['cerberus.admin.config.api.key']          = 'API Access Key';
 $lang['cerberus.admin.config.api.secret']       = 'API Secret Key';
 $lang['cerberus.config.ticket.sort']            = 'Sort ticket replies in descending order (newest replies fist)';
-$lang['cerberus.config.ticket.attachments']     = 'Allow file attachments in tickets and replies';
+$lang['cerberus.config.ticket.attachments']     = 'Allow file attachments in tickets and replies for logged in clients';
+$lang['cerberus.config.public.human_verification']      = 'Require human verification for guests opening tickets in Public departments';
+$lang['cerberus.config.public.human_verification.desc'] = 'Enabled by default. Only applies to visitors who are not logged in; logged in clients are never asked. It uses the captcha provider selected under Settings > Company > General > Human Verification. While this is enabled and no provider is configured there, Public departments show an error and guests can not open tickets.';
+$lang['cerberus.config.public.attachments']             = 'Allow guests to attach files when opening a ticket in Public departments';
+$lang['cerberus.config.public.attachments.desc']        = 'Disabled by default, so guests (visitors who are not logged in) can not upload files. This is separate from the setting above, which only applies to logged in clients. Guests can never add attachments after a ticket is opened.';
 $lang['cerberus.admin.config.message.save']     = 'Connected to Cerb Helpdesk running version: %s';
 $lang['cerberus.admin.config.error.save']       = 'Failed to connect to Cerb Helpdesk: %s';
 
@@ -72,6 +78,8 @@ $lang['cerberus.admin.departments.access.standard.desc']    = 'Logged in clients
 $lang['cerberus.admin.departments.access.routed']           = 'Routed Only';
 $lang['cerberus.admin.departments.access.routed.desc']      = 'Logged in clients can not open new tickets in this department, and it is not listed when creating a ticket. Tickets that staff or Cerb move here remain visible, and clients can still view, reply to, close, re-open and attach files to them.';
 $lang['cerberus.admin.departments.access.view_only']        = 'View Only';
+$lang['cerberus.admin.departments.access.public']            = 'Public';
+$lang['cerberus.admin.departments.access.public.desc']       = 'Anyone can open new tickets in this department, including visitors who are not logged in. Guests enter a name and email address, pass human verification (see Settings) and can only open a ticket: they can never view, reply to or close it, and no organization is attached. Logged in clients get the same access as Standard, and their tickets are attached to their organization.';
 $lang['cerberus.admin.departments.access.view_only.desc']   = 'Logged in clients can not open new tickets in this department, and it is not listed when creating a ticket. Tickets here appear in the client\'s ticket list and counts. Clients can view them and download attachments, but can not reply to, close or change them.';
 $lang['cerberus.admin.departments.title.options']           = 'Options';
 $lang['cerberus.admin.departments.no_results']              = 'No departments have been created.';
@@ -146,6 +154,23 @@ $lang['cerberus.client.department.title.service']       = 'Services';
 $lang['cerberus.client.department.title.subject']       = 'Subject';
 $lang['cerberus.client.department.title.message']       = 'Message';
 $lang['cerberus.client.ticket.message.created']         = 'Ticket successfully created.';
+
+// Client Area Open Ticket (guests, Public departments)
+$lang['cerberus.client.public.message.no_departments']  = 'There are no public departments available. If you are a client, please log in to open a ticket.';
+$lang['cerberus.client.public.error.verification']      = 'Tickets can not be opened right now because human verification has not been configured. Please try again later.';
+$lang['cerberus.client.public.error.captcha']           = 'Human verification failed. Please try again.';
+$lang['cerberus.client.public.error.name.empty']        = 'Please enter your name.';
+$lang['cerberus.client.public.error.name.length']       = 'Your name is too long.';
+$lang['cerberus.client.public.error.email.format']      = 'Please enter a valid email address.';
+$lang['cerberus.client.public.error.email.length']      = 'Your email address is too long.';
+$lang['cerberus.client.public.error.subject.empty']     = 'Please enter a subject.';
+$lang['cerberus.client.public.error.subject.length']    = 'The subject is too long.';
+$lang['cerberus.client.public.error.message.empty']     = 'Please enter a message.';
+$lang['cerberus.client.public.error.message.length']    = 'The message is too long.';
+$lang['cerberus.client.public.error.field.required']    = 'Please complete all required fields.';
+$lang['cerberus.client.public.error.attachment.type']   = 'Only these attachment types are allowed: %s';
+$lang['cerberus.client.public.confirmation.title']      = 'Ticket Submitted';
+$lang['cerberus.client.public.confirmation.message']    = 'Your ticket has been submitted. Your ticket number is %s.';
 
 // Generic Error Messages
 $lang['cerberus.admin.config.error.post']       = 'Page requires a POST method';

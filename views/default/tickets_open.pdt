@@ -23,19 +23,18 @@
 	                <div class="col-md-6 pb-4">
                             <div class="list-group">
 		                <a href="<?php echo $this->Html->safe($base_url_tkt_open); echo $department->id; ?>/" class="list-group-item">
-                                    <h4><?php echo $department->name; ?></h4>
-                                    <p><?php echo nl2br($department->description); ?></p>
+                                    <h4><?php echo $this->Html->safe($department->name); ?></h4>
+                                    <p><?php echo nl2br($this->Html->safe($department->description)); ?></p>
                                 </a>
                             </div>
 	                </div>
 
         <?php
                 endforeach;
-            else:
+            elseif (empty($blocked)):
         ?>
-                    <div class="alert alert-warning alert-dismissible fade in" role="alert" style="margin: 10px;">
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
-                        <?php $this->_('cerberus.client.department.message.404');?>
+                    <div class="alert alert-warning" role="alert" style="margin: 10px;">
+                        <?php $this->_(!empty($guest) ? 'cerberus.client.public.message.no_departments' : 'cerberus.client.department.message.404');?>
                     </div>
         <?php
             endif;
@@ -58,41 +57,41 @@
         ?>
 
 
-            <?php if(empty($services)): ?>
-                <div class="alert alert-warning alert-dismissible fade in" role="alert" style="margin-bottom: 10px;">
+            <?php if(!$guest && empty($services)): ?>
+                <div class="alert alert-warning alert-dismissible fade show" role="alert" style="margin-bottom: 10px;">
                     <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
                     <?php $this->_('cerberus.client.department.message.no_services');?>
                 </div>
             <?php endif; ?>
 
 
+        <?php echo $this->Html->ifSet($message); ?>
         <?php $this->Form->create(null, array('id'=>"create_ticket", 'enctype' => "multipart/form-data")); ?>
             <div class="form-group">
                 <?php
                 $this->Form->label($this->_('cerberus.client.department.title.name', true), 'name');
-                $this->Form->fieldText('name', trim($this->Html->_($contact->first_name, true) . ' ' . $this->Html->_($contact->last_name, true)), array(
-                    'readonly'    => true,
+                $this->Form->fieldText('name', $guest ? $this->Html->ifSet($vars['name']) : trim($this->Html->_($contact->first_name, true) . ' ' . $this->Html->_($contact->last_name, true)), array(
                     'id'          => 'name',
                     'class'       => 'form-control',
                     'placeholder' => $this->_('cerberus.client.department.title.name', true)
-                ));
+                ) + ($guest ? ['required' => true, 'maxlength' => 100] : ['readonly' => true]));
                 ?>
             </div>
 
             <div class="form-group">
                 <?php
                 $this->Form->label($this->_('cerberus.client.department.title.email', true), 'email');
-                $this->Form->fieldText('email', $this->Html->ifSet($contact->email), array(
-                    'readonly'    => true,
+                $this->Form->fieldText('email', $guest ? $this->Html->ifSet($vars['email']) : $this->Html->ifSet($contact->email), array(
                     'id'          => 'email',
                     'class'       => 'form-control',
                     'placeholder' => $this->_('cerberus.client.department.title.email', true)
-                ));
+                ) + ($guest ? ['required' => true, 'maxlength' => 254] : ['readonly' => true]));
                 ?>
             </div>
 
             <input type="hidden" name="department" value="<?php echo $department_id; ?>">
 
+            <?php if (!$guest) : ?>
             <div class="form-group">
                 <?php
                 $this->Form->label($this->_('cerberus.client.department.title.service', true), 'services');
@@ -103,6 +102,7 @@
                 ]);
                 ?>
             </div>
+            <?php endif; ?>
 
             <div class="form-group">
                 <?php
@@ -111,6 +111,7 @@
                     'id'          => 'subject',
                     'class'       => 'form-control',
                     'required'    => true,
+                    'maxlength'   => 255,
                     'placeholder' => $this->_('cerberus.client.department.title.subject', true)
                 ));
                 ?>
@@ -146,7 +147,11 @@
                 <a id="add_attachment_field" href="#"><i class="fa fa-plus-circle"></i> Add Attachment</a>
             <?php endif; ?>
 
-            <button type="submit" class="btn btn-default pull-right"<?php if(empty($department_id) || empty($services)): ?> disabled<?php endif; ?>>
+            <?php if ($guest && !empty($captcha)) : ?>
+                <div class="form-group"><?php echo $captcha; ?></div>
+            <?php endif; ?>
+
+            <button type="submit" class="btn btn-default pull-right"<?php if(empty($department_id) || (!$guest && empty($services))): ?> disabled<?php endif; ?>>
                 <i class="fa fa-plus-circle"></i> <?php $this->_('cerberus.client.index.button.create');?>
             </button>
 

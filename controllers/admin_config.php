@@ -43,6 +43,9 @@ class AdminConfig extends CerberusController
         }
 
         $this->post['blesta_company_id'] = Configure::get('Blesta.company_id');
+        foreach (['public_human_verification', 'public_guest_attachments'] as $field) {
+            $this->post[$field] = empty($this->post[$field]) ? 0 : 1;
+        }
         $this->CerberusConfig->load($this->post);
         $this->CerberusConfig->upsert();
         $responseMessage = '';

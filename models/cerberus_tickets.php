@@ -104,9 +104,11 @@ class CerberusTickets extends CerberusModel
         $postfields = [
             ['fields[bucket_id]', $bucket],
             ['fields[group_id]', $group],
-            ['fields[org_id]', $org_id],
             ['fields[status_id]', 0] // open
         ];
+        if ($org_id !== null) {
+            $postfields[] = ['fields[org_id]', $org_id];
+        }
         if (!empty($customFields)) {
             $postfields = array_merge($postfields, $customFields);
         }
@@ -295,7 +297,7 @@ class CerberusTickets extends CerberusModel
     private function createRawTicket($emailTo, $email, $firstName, $lastName, array $attachments, $subject, $message, array $headers = [])
     {
         $mailer = $this->getPHPMailer();
-        $mailer->setFrom($email, $firstName . ' ' . $lastName);
+        $mailer->setFrom($email, trim($firstName . ' ' . $lastName));
         $mailer->addAddress($emailTo);
         $mailer->Subject = $subject;
         $mailer->XMailer = 'Blesta Cerb Plugin (https://docs.solidnet.software/p/blesta-cerb/)';

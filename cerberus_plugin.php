@@ -35,6 +35,8 @@ class CerberusPlugin extends Plugin
             ->setField('cerberus_url', ['type' => 'varchar', 'size' => 60])
             ->setField('sort_descending', ['type' => 'int','size' => 1, 'is_null' => true])
             ->setField('attachments_allowed', ['type' => 'int','size' => 1, 'is_null' => true])
+            ->setField('public_human_verification', ['type' => 'int', 'size' => 1, 'default' => 1])
+            ->setField('public_guest_attachments', ['type' => 'int', 'size' => 1, 'default' => 0])
             ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
             ->setKey(['id'], 'primary')
             ->setKey(['blesta_company_id'], 'unique')
@@ -50,7 +52,7 @@ class CerberusPlugin extends Plugin
             ->setField('group', ['type' => 'varchar', 'size' => 60])
             ->setField('bucket', ['type' => 'varchar', 'size' => 60])
             ->setField('custom_fields', ['type' => 'text'])
-            ->setField('access', ['type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'])
+            ->setField('access', ['type' => 'enum', 'size' => "'standard','routed','view_only','public'", 'default' => 'standard'])
             ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
             ->setKey(['id'], 'primary')
             ->setKey(['blesta_company_id'], 'index')
@@ -112,27 +114,75 @@ class CerberusPlugin extends Plugin
             return;
         }
 
-        if (version_compare($current_version, '1.5.0', '<')) {
-            $this->Record
-                ->setField('access', ['type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'])
-                ->alter($this->cerberusDepartmentsTable);
-
-            $this->resetStaffNav();
+        if (version_compare($current_version, '1.5.3', '<')) {
+            $this->updateSchema();
+            $this->resetNav();
         }
     }
 
     /**
-     * Removes the staff navigation actions so Blesta registers them from getActions() as new items on this upgrade.
-     * Blesta otherwise re-attaches each kept navigation row to its previous parent URL, which leaves the child
-     * items at the top level whenever the parent URL has changed between versions.
+     * Brings the tables to the current schema. Each change is skipped when it is already applied, so the upgrade
+     * also works on installs that were changed by an earlier run of an unreleased version.
      */
-    private function resetStaffNav()
+    private function updateSchema()
+    {
+        $accessType = "'standard','routed','view_only','public'";
+        $column = $this->getColumnType($this->cerberusDepartmentsTable, 'access');
+
+        if ($column === null) {
+            $this->Record
+                ->setField('access', ['type' => 'enum', 'size' => $accessType, 'default' => 'standard'])
+                ->alter($this->cerberusDepartmentsTable);
+        } elseif (strpos($column, "'public'") === false) {
+            // Record can only add or drop columns, so the column is rebuilt and the existing values are restored
+            $rows = $this->Record->select(['id', 'access'])->from($this->cerberusDepartmentsTable)->fetchAll();
+
+            $this->Record->setField('access', null, false)->alter($this->cerberusDepartmentsTable);
+            $this->Record
+                ->setField('access', ['type' => 'enum', 'size' => $accessType, 'default' => 'standard'])
+                ->alter($this->cerberusDepartmentsTable);
+
+            foreach ($rows as $row) {
+                $this->Record->where('id', '=', $row->id)->update($this->cerberusDepartmentsTable, ['access' => $row->access]);
+            }
+        }
+
+        foreach (['public_human_verification' => 1, 'public_guest_attachments' => 0] as $field => $default) {
+            if ($this->getColumnType($this->cerberusConfigTable, $field) === null) {
+                $this->Record
+                    ->setField($field, ['type' => 'int', 'size' => 1, 'default' => $default])
+                    ->alter($this->cerberusConfigTable);
+            }
+        }
+    }
+
+    /**
+     * @return string|null The column type (e.g. "enum('a','b')"), or null when the column does not exist
+     */
+    private function getColumnType($table, $column)
+    {
+        $row = $this->Record->select('COLUMN_TYPE')
+            ->from('information_schema.COLUMNS')
+            ->where('TABLE_SCHEMA', '=', Configure::get('Blesta.database_info')['database'])
+            ->where('TABLE_NAME', '=', $table)
+            ->where('COLUMN_NAME', '=', $column)
+            ->fetch();
+
+        return $row ? (array_change_key_case((array) $row)['column_type'] ?? null) : null;
+    }
+
+    /**
+     * Removes the staff and client navigation actions so Blesta registers them from getActions() as new items on
+     * this upgrade. Blesta otherwise re-attaches each kept navigation row to its previous parent URL, which leaves
+     * the child items at the top level whenever the parent URL has changed between versions.
+     */
+    private function resetNav()
     {
         $actions = $this->Record->select('actions.id')
             ->from('actions')
             ->innerJoin('plugins', 'plugins.id', '=', 'actions.plugin_id', false)
             ->where('plugins.dir', '=', 'cerberus')
-            ->where('actions.location', '=', 'nav_staff')
+            ->where('actions.location', 'in', ['nav_staff', 'nav_client', 'nav_public'])
             ->fetchAll();
 
         foreach ($actions as $action) {
@@ -274,9 +324,20 @@ class CerberusPlugin extends Plugin
             // client area
             [
                 'action' => 'nav_primary_client',
-                'uri' => 'plugin/cerberus/tickets/index/',
+                'uri' => 'plugin/cerberus/tickets/',
                 'name' => Language::_('cerberus.client.navbar.title', true),
-                'options' => null
+                'options' => [
+                    'sub' => [
+                        [
+                            'uri' => 'plugin/cerberus/tickets/index/',
+                            'name' => Language::_('cerberus.client.navbar.tickets', true)
+                        ],
+                        [
+                            'uri' => 'plugin/cerberus/tickets/open/',
+                            'name' => Language::_('cerberus.client.navbar.open', true)
+                        ]
+                    ]
+                ]
             ],
             [
                 'action' => 'widget_client_home',
@@ -296,11 +357,11 @@ class CerberusPlugin extends Plugin
                             'name' => Language::_('cerberus.admin.navbar.config', true)
                         ],
                         [
-                            'url' => 'plugin/cerberus/admin_departments/index/',
+                            'url' => 'plugin/cerberus/admin_departments/',
                             'name' => Language::_('cerberus.admin.navbar.departments', true)
                         ],
                         [
-                            'url' => 'plugin/cerberus/admin_sync/index/',
+                            'url' => 'plugin/cerberus/admin_sync/',
                             'name' => Language::_('cerberus.admin.navbar.sync', true)
                         ]
                     ]

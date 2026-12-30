@@ -1,5 +1,7 @@
 <?php
 
+use Blesta\Core\Util\Captcha\Captcha;
+
 class Tickets extends CerberusController
 {
     /**
@@ -37,16 +39,32 @@ class Tickets extends CerberusController
 
 
     /**
+     * @var bool
+     */
+    private $guest = false;
+
+    private $maxNameLength = 100;
+    private $maxEmailLength = 254;
+    private $maxSubjectLength = 255;
+    private $maxMessageLength = 20000;
+
+    protected function allowGuest()
+    {
+        return in_array($this->action, ['open', 'confirmation'], true);
+    }
+
+    /**
     * Setup
     */
     public function preAction()
     {
         parent::preAction();
 
-        $this->requireLogin();
+        $this->guest = $this->allowGuest() && !($this->Session->read('blesta_client_id') > 0);
 
         $this->structure->setDefaultView(APPDIR);
         $this->structure->setView(null, $this->origStructureView);
+        $this->view->default_view_path = APPDIR;
 
         Loader::loadHelpers($this, ['Date', 'Cerberus.CerberusQuotes']);
         Loader::loadComponents($this, ['Input','Record']);
@@ -65,10 +83,12 @@ class Tickets extends CerberusController
             $this->uses(['Contacts']);
         }
 
-        $this->client  = $this->Clients->get($this->Session->read('blesta_client_id'), false);
-        $this->contact = $this->Contacts->getByUserId($this->Session->read('blesta_id'), $this->Session->read('blesta_client_id'));
-        if (empty($this->contact)) {
-            $this->contact  = $this->Clients->get($this->Session->read('blesta_client_id'));
+        if (!$this->guest) {
+            $this->client  = $this->Clients->get($this->Session->read('blesta_client_id'), false);
+            $this->contact = $this->Contacts->getByUserId($this->Session->read('blesta_id'), $this->Session->read('blesta_client_id'));
+            if (empty($this->contact)) {
+                $this->contact  = $this->Clients->get($this->Session->read('blesta_client_id'));
+            }
         }
 
         $this->Date->setTimezone('UTC', $this->Companies->getSetting($this->company_id, 'timezone')->value);
@@ -88,7 +108,7 @@ class Tickets extends CerberusController
     public function index()
     {
         $status = ($this->get[0] ?? $this->defaultTicketStatus);
-        $page   = (isset($this->get[1])         ? (int)$this->get[1]    : 1);
+        $page   = (isset($this->get[1]) ? (int)$this->get[1] : 1);
         $sort   = ($this->get['sort'] ?? $this->defaultSortBy);
         $order  = ($this->get['order'] ?? $this->defaultSortOrder);
 
@@ -109,9 +129,9 @@ class Tickets extends CerberusController
         $ticket_count = $this->CerberusTickets->getTicketCount($org_id);
         $ticket_count['open'] += $ticket_count['waiting'];
 
-        $ticket_count_pagination                            = (int) $ticket_count['open'];
+        $ticket_count_pagination = (int) $ticket_count['open'];
         if ($status == 'closed') {
-            $ticket_count_pagination    = (int) $ticket_count['closed'];
+            $ticket_count_pagination = (int) $ticket_count['closed'];
         }
 
         $this->set('ticket_count', $ticket_count);
@@ -174,45 +194,83 @@ class Tickets extends CerberusController
     public function open()
     {
         $department_id  = (isset($this->get[0])) ? $this->get[0] : false;
+        $allowed        = $this->guest
+            ? [CerberusDepartments::ACCESS_PUBLIC]
+            : [CerberusDepartments::ACCESS_STANDARD, CerberusDepartments::ACCESS_PUBLIC];
 
-        // Clients can only open tickets in standard departments
-        if ($department_id !== false && $this->CerberusDepartments->getAccessById($department_id) != CerberusDepartments::ACCESS_STANDARD) {
+        // Only standard and public departments accept new tickets, and guests only public ones
+        if (
+            ($department_id !== false || !empty($this->post))
+            && !in_array($this->CerberusDepartments->getAccessById($department_id), $allowed, true)
+        ) {
             $this->flashMessage('error', Language::_('cerberus.client.ticket.message.no-dept', true));
             $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_OPEN));
             return;
         }
 
+        $departments = array_filter($this->CerberusDepartments->getAll(), function ($department) use ($allowed) {
+            return in_array($department->access, $allowed, true);
+        });
+
+        $config = $this->CerberusConfig->get();
+        $captcha = null;
+        if ($this->guest && !empty($departments) && $config->humanVerificationRequired()) {
+            $captcha = $this->getCaptcha();
+            if ($captcha === null) {
+                $this->setMessage('error', Language::_('cerberus.client.public.error.verification', true));
+                $this->setVariables(['departments' => [], 'blocked' => true, 'base_url_tkt_open' => $this->getURL(self::PLUGIN_BASE_TKT_OPEN)]);
+                return;
+            }
+        }
+
         // Default case: Show a list of departments to select
         if ($department_id === false && empty($this->post)) {
             $this->setVariables([
-                'departments'       => array_filter($this->CerberusDepartments->getAll(), function ($department) {
-                    return $department->access == CerberusDepartments::ACCESS_STANDARD;
-                }),
+                'departments'       => $departments,
+                'guest'             => $this->guest,
                 'base_url_tkt_open' => $this->getURL(self::PLUGIN_BASE_TKT_OPEN)
             ]);
             return;
         }
 
+        $allow_attachments = $this->guest ? $config->guestAttachmentsAllowed() : (bool) $config->attachments_allowed;
+        $this->CerberusDepartments->id = $department_id;
+        $department = $this->CerberusDepartments->get();
+
+        if ($this->guest && !empty($this->post)) {
+            $this->post = $this->sanitizeGuestInput($this->post);
+            $errors = $this->validateGuestTicket($this->post, $captcha, $department, $allow_attachments);
+            if (empty($errors)) {
+                $this->createGuestTicket($department, $allow_attachments);
+                return;
+            }
+            $this->setMessage('error', $errors, false, null, false);
+            $this->set('vars', $this->post);
+        }
+
         // Department selected and show the form
-        if (empty($this->post)) {
+        if (empty($this->post) || $this->guest) {
             Loader::loadModels($this, [
                 'App.Services'
             ]);
 
-
             // Format services to array for fieldSelect
             $services = [];
-            foreach ($this->Services->getAllByClient($this->client->id, 'all') as $service) {
-                $services[$service->id] = sprintf('[%s] %s - %s', $this->Html->_($service->status, true), $this->Html->_($service->name, true), $this->Html->_($service->package->name, true));
+            if (!$this->guest) {
+                foreach ($this->Services->getAllByClient($this->client->id, 'all') as $service) {
+                    $services[$service->id] = sprintf('[%s] %s - %s', $this->Html->_($service->status, true), $this->Html->_($service->name, true), $this->Html->_($service->package->name, true));
+                }
             }
 
             $this->setVariables([
                 'departments'       => null,
                 'department_id'     => $department_id,
-                'contact'           => $this->contact,
+                'guest'             => $this->guest,
+                'captcha'           => $captcha === null ? '' : $captcha->buildHtml(),
+                'contact'           => $this->contact ?? null,
                 'services'          => $services,
                 'cf_to_form'        => $this->getConfiguredFields($department_id),
-                'allow_attachments' => $this->CerberusConfig->get()->attachments_allowed,
+                'allow_attachments' => $allow_attachments,
                 'allowedFileExtensions' => $this->allowedFileExtensions,
                 'base_url_tkt_open' => $this->getURL(self::PLUGIN_BASE_TKT_OPEN)
             ]);
@@ -220,8 +278,8 @@ class Tickets extends CerberusController
         }
 
         // Create ticket
-        $attachments  = $this->checkAndValidateAttachments($this->files);
-        $customFields = $this->extractCustomFields($this->post);
+        $attachments  = $allow_attachments ? $this->checkAndValidateAttachments($this->files) : [];
+        $customFields = $this->extractCustomFields($this->post, $department);
         $this->appendRequiredCustomFields($customFields, $this->post);
 
         // get org id for client
@@ -232,8 +290,6 @@ class Tickets extends CerberusController
             return;
         }
 
-        $this->CerberusDepartments->id = $department_id;
-        $department = $this->CerberusDepartments->get();
         $emailTo = $this->CerberusGroups->getGroupOrBucketEmail($department->group);
 
         $ticket_mask = $this->CerberusTickets->createTicket(
@@ -251,6 +307,120 @@ class Tickets extends CerberusController
         $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_VIEW . $ticket_mask . '/'));
     }
 
+    public function confirmation()
+    {
+        $ticket_mask = $this->Session->read('cerberus_guest_ticket');
+        if (!$this->guest || empty($ticket_mask)) {
+            $this->redirect($this->getURL($this->guest ? self::PLUGIN_BASE_TKT_OPEN : self::PLUGIN_BASE_TKT));
+            return;
+        }
+
+        $this->set('ticket_mask', $ticket_mask);
+    }
+
+    /**
+     * @return mixed The company's human verification, null when none is configured
+     */
+    private function getCaptcha()
+    {
+        return Captcha::get();
+    }
+
+    private function sanitizeGuestInput(array $post)
+    {
+        $line = function ($value) {
+            $value = is_string($value) ? $value : '';
+            return trim(preg_replace('/[\x00-\x1F\x7F\s]+/u', ' ', $value) ?? '');
+        };
+
+        $clean = [
+            'name'          => $line(str_replace(['<', '>', '"', '\\', '@'], ' ', $line($post['name'] ?? ''))),
+            'email'         => $line($post['email'] ?? ''),
+            'subject'       => $line($post['subject'] ?? ''),
+            'message'       => trim(preg_replace('/[^\P{Cc}\t\n]/u', '', str_replace(["\r\n", "\r"], "\n", is_string($post['message'] ?? null) ? $post['message'] : '')) ?? ''),
+        ];
+
+        foreach ($post as $key => $value) {
+            if (is_string($value) && preg_match('/^custom_\d+$/', $key)) {
+                $clean[$key] = $line($value);
+            }
+        }
+        foreach (['g-recaptcha-response', 'h-captcha-response', 'cf-turnstile-response', 'phrase', '_csrf_token'] as $key) {
+            if (isset($post[$key]) && is_string($post[$key])) {
+                $clean[$key] = $post[$key];
+            }
+        }
+
+        return $clean;
+    }
+
+    private function validateGuestTicket(array $data, $captcha, $department, $allow_attachments)
+    {
+        if ($captcha !== null && !Captcha::validate($captcha, $data)) {
+            return ['captcha' => ['invalid' => Language::_('cerberus.client.public.error.captcha', true)]];
+        }
+
+        $this->Input->setRules([
+            'name' => [
+                'empty' => ['rule' => 'isEmpty', 'negate' => true, 'message' => Language::_('cerberus.client.public.error.name.empty', true)],
+                'length' => ['rule' => ['maxLength', $this->maxNameLength], 'message' => Language::_('cerberus.client.public.error.name.length', true)]
+            ],
+            'email' => [
+                'format' => ['rule' => 'isEmail', 'message' => Language::_('cerberus.client.public.error.email.format', true)],
+                'length' => ['rule' => ['maxLength', $this->maxEmailLength], 'message' => Language::_('cerberus.client.public.error.email.length', true)]
+            ],
+            'subject' => [
+                'empty' => ['rule' => 'isEmpty', 'negate' => true, 'message' => Language::_('cerberus.client.public.error.subject.empty', true)],
+                'length' => ['rule' => ['maxLength', $this->maxSubjectLength], 'message' => Language::_('cerberus.client.public.error.subject.length', true)]
+            ],
+            'message' => [
+                'empty' => ['rule' => 'isEmpty', 'negate' => true, 'message' => Language::_('cerberus.client.public.error.message.empty', true)],
+                'length' => ['rule' => ['maxLength', $this->maxMessageLength], 'message' => Language::_('cerberus.client.public.error.message.length', true)]
+            ]
+        ]);
+        $this->Input->validates($data);
+        $errors = $this->Input->errors() ?: [];
+
+        $configured = json_decode($department->custom_fields ?? '[]', true) ?: [];
+        foreach ($configured as $id => $required) {
+            if ($required === true && empty($data['custom_' . $id])) {
+                $errors['custom_' . $id]['required'] = Language::_('cerberus.client.public.error.field.required', true);
+            }
+        }
+
+        if ($allow_attachments) {
+            if ($this->hasDisallowedAttachment($this->files)) {
+                $errors['attachments']['type'] = sprintf(Language::_('cerberus.client.public.error.attachment.type', true), implode(', ', $this->allowedFileExtensions));
+            }
+        }
+
+        return $errors;
+    }
+
+    private function createGuestTicket($department, $allow_attachments)
+    {
+        $contact = (object) [
+            'email'      => $this->post['email'],
+            'first_name' => $this->post['name'],
+            'last_name'  => ''
+        ];
+        $attachments = $allow_attachments ? $this->checkAndValidateAttachments($this->files, true) : [];
+
+        $ticket_mask = $this->CerberusTickets->createTicket(
+            $this->CerberusGroups->getGroupOrBucketEmail($department->group),
+            $contact,
+            $attachments,
+            $this->extractCustomFields($this->post, $department),
+            $department,
+            null,
+            $this->post['subject'],
+            $this->post['message']
+        );
+
+        $this->Session->write('cerberus_guest_ticket', $ticket_mask);
+        $this->redirect($this->getURL(self::CLIENT_PLUGIN_BASE . 'tickets/confirmation/'));
+    }
+
     private function appendRequiredCustomFields(&$customFields, $data)
     {
         $service_url =  $this->base_url . 'admin/clients/editservice/'  . $this->contact->id . '/' . $data['service_id'] . '/';
@@ -259,13 +429,17 @@ class Tickets extends CerberusController
         $this->CerberusTickets->fillTktCustomFields($client_url, $service_url, $customFields);
     }
 
-    private function extractCustomFields(array $input)
+    private function extractCustomFields(array $input, $department)
     {
         $fields = [];
+        $configured = json_decode($department->custom_fields ?? '[]', true) ?: [];
 
         foreach ($input as $key => $value) {
-            // have a match for custom fields
-            if (strpos($key, 'custom_') !== false && !empty($value)) {
+            // only the custom fields configured for the department are accepted
+            if (
+                preg_match('/^custom_(\d+)$/', $key, $match) && isset($configured[$match[1]])
+                && !empty($value)
+            ) {
                 $fields[] = ['fields[' . $key . ']', $value];
             }
         }
@@ -275,7 +449,19 @@ class Tickets extends CerberusController
 
     # TODO FIXME:   maybe support validating attachment types via mime headers
     #               text/plain, application/pdf, application/vnd.oasis.opendocument.text, etc.
-    private function checkAndValidateAttachments(array $attachments = [])
+    private function hasDisallowedAttachment(array $attachments)
+    {
+        foreach ($attachments['attachments']['name'] ?? [] as $key => $name) {
+            $extension = strtolower(pathinfo((string) $name, PATHINFO_EXTENSION));
+            if (($attachments['attachments']['error'][$key] ?? 4) == 0 && !in_array($extension, $this->allowedFileExtensions, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function checkAndValidateAttachments(array $attachments = [], $guest = false)
     {
         $validAttachments = [];
         if (empty($attachments['attachments']['error']) || !is_array($attachments['attachments']['error'])) {
@@ -289,7 +475,9 @@ class Tickets extends CerberusController
 
             $validAttachments[] = [
                 'name'      => $this->createSafeFileName($attachments['attachments']['name'][$key]),
-                'type'      => $attachments['attachments']['type'][$key],
+                'type'      => $guest
+                    ? (finfo_file(finfo_open(FILEINFO_MIME_TYPE), $attachments['attachments']['tmp_name'][$key]) ?: 'application/octet-stream')
+                    : $attachments['attachments']['type'][$key],
                 'tmp_name'  => $attachments['attachments']['tmp_name'][$key],
                 'error'     => $attachments['attachments']['error'][$key],
                 'size'      => $attachments['attachments']['size'][$key]
@@ -382,6 +570,7 @@ class Tickets extends CerberusController
         $this->setVariables([
             'ticket'                => $ticket->results[0],
             'view_only'             => ($blesta_department->access == CerberusDepartments::ACCESS_VIEW_ONLY),
+            'allow_attachments'     => (bool) $this->CerberusConfig->get()->attachments_allowed,
             'messages'              => $messages->results,
             'service'               => $ticketService,
 
@@ -481,7 +670,7 @@ class Tickets extends CerberusController
             $message_id = $ticket->results[0]->latest_message_id;
             $in_reply_to = $ticket->results[0]->latest_message_headers->{'message-id'};
 
-            $attachments = $this->checkAndValidateAttachments($this->files);
+            $attachments = $this->CerberusConfig->get()->attachments_allowed ? $this->checkAndValidateAttachments($this->files) : [];
             $this->CerberusTickets->addReply($ticket_id, $in_reply_to, $reply_to, $this->contact, $attachments, $ticket_subject, $this->post['message']);
 
             $this->flashMessage('notice', Language::_('cerberus.client.ticket.message.reply-added', true));

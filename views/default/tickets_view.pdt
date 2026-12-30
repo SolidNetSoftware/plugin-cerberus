@@ -170,6 +170,7 @@ else
             ?>
     </div>
 
+    <?php if ($allow_attachments) : ?>
     <div id="file_attachment" class="form-group" style="width: 40%; float: left">
         <?php
         $this->Form->fieldFile('attachments[]', array(
@@ -178,6 +179,7 @@ else
         ?>
         <a id="add_attachment_field" style="display:block;margin-top:10px;" href="#"><i class="fa fa-plus-circle"></i> Add Attachment</a>
     </div>
+    <?php endif; ?>
     <div id="form_buttons" style="width: 40%; float: right; padding-top: 13px;">
         <div class="btn-group pull-right">
             <button type="submit" class="btn btn-default" value="reply" name="action">

@@ -38,6 +38,20 @@ if (empty($error)):
         $this->Form->label($this->_('cerberus.config.ticket.attachments', true), 'attachments_allowed', ['class' => 'form-check-label']);
         ?>
     </div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_human_verification', 1, $cerberusConfig->humanVerificationRequired(), ['id' => 'public_human_verification', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.human_verification', true), 'public_human_verification', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.human_verification.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_guest_attachments', 1, $cerberusConfig->guestAttachmentsAllowed(), ['id' => 'public_guest_attachments', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.attachments', true), 'public_guest_attachments', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.attachments.desc'); ?></div>
     <div class="text-end">
         <?php $this->Form->fieldSubmit('api-config', $this->_('cerberus.admin.config.api.save', true), ['class' => 'btn btn-primary']); ?>
     </div>

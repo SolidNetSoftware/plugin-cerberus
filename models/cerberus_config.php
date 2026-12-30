@@ -53,7 +53,7 @@ class CerberusConfig extends CerberusModel
 
     public function isValidConnection(&$responseMessage /* REF */)
     {
-        $output;
+        $output = null;
         $response = $this->getCerb()->get(sprintf(self::CERB_URI_TKT, 0));
         if(empty($response)) {
             $responseMessage = Language::_('cerberus.admin.config.error.generic', true);

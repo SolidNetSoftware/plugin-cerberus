@@ -258,8 +258,6 @@ class Tickets extends CerberusController
     private function extractCustomFields(array $input)
     {
         $fields = array();
-        if(!isset($input) || !is_array($input))
-            return $fields;
 
         foreach($input as $key => $value) {
             // have a match for custom fields
@@ -275,7 +273,7 @@ class Tickets extends CerberusController
     private function checkAndValidateAttachments(array $attachments = [])
     {
         $validAttachments = [];
-        if(!isset($attachments) || !is_array($attachments))
+        if(empty($attachments['attachments']['error']) || !is_array($attachments['attachments']['error']))
             return $validAttachments;
 
         foreach($attachments['attachments']['error'] as $key => $value) {

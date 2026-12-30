@@ -33,6 +33,7 @@ class CerberusModel extends AppModel {
     protected $cerberusMappingTable     = 'cerberus_mapping';
     protected $cerberusDepartmentsTable = 'cerberus_departments';
 
+    protected $id                   = null;
     protected $table                = null;
     protected $encryptedProperties  = array();
     protected $protectedProperties  = array();

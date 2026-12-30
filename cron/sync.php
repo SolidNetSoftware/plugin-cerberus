@@ -2,6 +2,15 @@
 
 class Sync {
 
+    // Models set by Loader::loadModels() in the constructor
+    public $CerberusOrgs;
+    public $CerberusSync;
+    public $CerberusEmails;
+    public $CerberusMapping;
+    public $Clients;
+    public $Contacts;
+    public $Companies;
+
     public function __construct()
     {
         Loader::loadModels($this, array(
@@ -25,10 +34,11 @@ class Sync {
         return ceil((($completed-1)/ $perPage)+1);
     }
 
-    public function runSyncJob()
+    public function runSyncJob() : array
     {
+        $log = [];
         $job = $this->CerberusSync->getQueuedJob();
-        if($job == false) return;
+        if($job == false) return $log;
 
         $completed = $job->completed;
         $query = unserialize($job->query);
@@ -39,17 +49,24 @@ class Sync {
         if($currentPage === 1) $this->CerberusSync->updateStatus($job->id, 'in_progress');
 
         $count = 0;
+        $errors = 0;
         foreach($clients as $client) {
             $contacts = $this->Contacts->getAll($client->id, null, $query['order_by']);
             $count++;
 
             foreach($contacts as $contact) {
-                $error_message;
-                if(!$this->contactSync($contact, $error_message))
+                $error_message = null;
+                if(!$this->contactSync($contact, $error_message)) {
                     $this->CerberusSync->appendError($job->id, $error_message);
+                    $errors++;
+                    $log[] = sprintf(Language::_('cerberus.cron.sync.error', true), $job->id, $client->id, $contact->id, $error_message);
+                }
             }
         }
         $this->CerberusSync->updateCompleted($job->id, $completed + $count);
+
+        array_unshift($log, sprintf(Language::_('cerberus.cron.sync.progress', true), $job->id, $count, $completed + $count, $job->total, $errors));
+        return $log;
     }
 
     public function callBackEvent($event)
@@ -70,7 +87,7 @@ class Sync {
             $contact->$key = $value;
 
 
-        $error_message;
+        $error_message = null;
         $this->contactSync($contact, $error_message);
     }
 

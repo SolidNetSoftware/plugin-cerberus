@@ -36,8 +36,10 @@ class CerberusSync extends CerberusModel {
         return $this->Record->select()
                 ->from($this->table)
                 ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
+                ->open()
                 ->where('status', '=', 'pending')
                 ->orWhere('status', '=', 'in_progress')
+                ->close()
                 ->order(['date_created' => 'ASC'])
                 ->fetch();
     }

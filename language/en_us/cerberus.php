@@ -47,6 +47,8 @@ $lang['cerberus.admin.sync.info']           = 'User sync is only required for ne
 This a safe operation: running a sync operation will not remove/destory data in Blesta or Cerb.';
 
 // Cron Job
+$lang['cerberus.cron.sync.progress'] = 'Sync job %1$d: handled %2$d clients this run (%3$d of %4$d total), errors: %5$d';
+$lang['cerberus.cron.sync.error'] = 'Sync job %1$d, client %2$d, contact %3$d: %4$s';
 $lang['cerberus.cron.error.primary_contact'] = 'Failed to sync org because primary contact was not processed';
 
 // Admin Area Departments Page

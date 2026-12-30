@@ -111,7 +111,7 @@ class CerberusPlugin extends Plugin
             return;
         }
 
-        if (version_compare($current_version, '1.4.3', '<')) {
+        if (version_compare($current_version, '1.5.0', '<')) {
             $this->Record
                 ->setField('access', array('type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'))
                 ->alter($this->cerberusDepartmentsTable);
@@ -143,7 +143,7 @@ class CerberusPlugin extends Plugin
     /**
      * Removes the given cron task
      *
-     * @param array $task The cron task fields to remove
+     * @param string $task The cron task key to remove
      * @param bool $last_instance Whether the plugin is being completely uninstalled
      */
     private function deleteCronTask($task, $last_instance = false)
@@ -203,13 +203,13 @@ class CerberusPlugin extends Plugin
         return true;
     }
 
-    public function cron($key)
+    public function cron($key) : array
     {
         if($key != 'cerberus_user_sync')
-            return;
+            return [];
 
         $sync = new Sync();
-        $sync->runSyncJob();
+        return $sync->runSyncJob();
     }
 
 

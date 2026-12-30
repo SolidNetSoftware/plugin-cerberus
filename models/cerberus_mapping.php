@@ -4,7 +4,6 @@ class CerberusMapping extends CerberusModel
 {
     public $id                  = null;
     public $cerb_org_id         = null;
-    public $blesta_company_id   = null;
 
     public function __construct()
     {
@@ -57,8 +56,7 @@ class CerberusMapping extends CerberusModel
     {
         return [
             'id'                => $this->id,
-            'cerb_org_id'       => $this->cerb_org_id,
-            'blesta_company_id' => $this->blesta_company_id
+            'cerb_org_id'       => $this->cerb_org_id
         ];
     }
 }

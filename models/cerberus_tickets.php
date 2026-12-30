@@ -84,7 +84,7 @@ class CerberusTickets extends CerberusModel
         return $output;
     }
 
-    public function createTicket($emailTo, $contact, $attachments, $customFields, $department, $org_id, $subject, $message)
+    public function createTicket($emailTo, $contact, $attachments, $customFields, $department, $org_id, $subject, $message, array $participants = [])
     {
         $postfields = [
             ['message', $this->createRawTicket($emailTo, $contact->email, $contact->first_name, $contact->last_name, $attachments, $subject, $message)]
@@ -95,11 +95,11 @@ class CerberusTickets extends CerberusModel
         $this->jsonReader($response, $output);
 
         $ticket_id = $output->id;
-        $this->updateTicket($ticket_id, $department->group, $department->bucket, $org_id, $customFields);
+        $this->updateTicket($ticket_id, $department->group, $department->bucket, $org_id, $customFields, $participants);
         return $output->mask;
     }
 
-    public function updateTicket($ticket_id, $group, $bucket, $org_id, array $customFields = [])
+    public function updateTicket($ticket_id, $group, $bucket, $org_id, array $customFields = [], array $participants = [])
     {
         $postfields = [
             ['fields[bucket_id]', $bucket],
@@ -108,6 +108,9 @@ class CerberusTickets extends CerberusModel
         ];
         if ($org_id !== null) {
             $postfields[] = ['fields[org_id]', $org_id];
+        }
+        if (!empty($participants)) {
+            $postfields[] = ['fields[participants]', implode(',', $participants)];
         }
         if (!empty($customFields)) {
             $postfields = array_merge($postfields, $customFields);
@@ -118,7 +121,7 @@ class CerberusTickets extends CerberusModel
         $this->jsonReader($response, $output);
     }
 
-    public function addReply($ticket_id, $in_reply_to, $email_to, $contact, array $attachments, $subject, $message)
+    public function addReply($ticket_id, $in_reply_to, $email_to, $contact, array $attachments, $subject, $message, array $participants = [])
     {
         $headers = [];
         foreach (['In-Reply-To', 'References'] as $key) {
@@ -144,6 +147,33 @@ class CerberusTickets extends CerberusModel
 
         $ticket_id = $output->id;
         $this->changeTicketStatus($ticket_id, 'o');
+        $this->addParticipants($ticket_id, $participants);
+    }
+
+    /**
+     * @param int $ticket_id The Cerb ticket id
+     * @param array $emails Email addresses to add as participants
+     */
+    public function addParticipants($ticket_id, array $emails)
+    {
+        if (empty($emails)) {
+            return;
+        }
+
+        $output = [];
+        $response = $this->getCerb()->put(sprintf(self::CERB_URI_TKT, $ticket_id), [['fields[participants]', implode(',', $emails)]]);
+        $this->jsonReader($response, $output);
+    }
+
+    /**
+     * @param int $ticket_id The Cerb ticket id
+     * @param int $address_id The Cerb address id of the participant to remove
+     */
+    public function removeParticipant($ticket_id, $address_id)
+    {
+        $output = [];
+        $response = $this->getCerb()->put(sprintf(self::CERB_URI_TKT, $ticket_id), [['fields[participant_ids]', '-' . (int) $address_id]]);
+        $this->jsonReader($response, $output);
     }
 
     public function changeTicketStatus($ticket_id, $status = 'c' /* close */)

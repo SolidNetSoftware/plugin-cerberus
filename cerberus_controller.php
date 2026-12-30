@@ -12,6 +12,7 @@ class CerberusController extends AppController
     const PLUGIN_BASE_TKT_CLOSE  = self::CLIENT_PLUGIN_BASE . 'tickets/close/';
     const PLUGIN_BASE_TKT_ATCHS  = self::CLIENT_PLUGIN_BASE . 'tickets/attachments/';
     const PLUGIN_BASE_TKT_ERROR  = self::CLIENT_PLUGIN_BASE . 'tickets/error/';
+    const PLUGIN_BASE_TKT_REMOVE = self::CLIENT_PLUGIN_BASE . 'tickets/removerecipient/';
 
     const PLUGIN_BASE_CONFIG        = self::ADMIN_PLUGIN_BASE . 'admin_config/';
     const PLUGIN_BASE_CONFIG_CREATE = self::ADMIN_PLUGIN_BASE . 'admin_config/create/';

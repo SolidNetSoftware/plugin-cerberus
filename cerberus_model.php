@@ -146,18 +146,24 @@ class CerberusModel extends AppModel
         if (array_key_exists('id', $data) && empty($data['id'])) {
             unset($data['id']);
         }
+        $data['blesta_company_id'] = Configure::get('Blesta.company_id');
 
         return $this->Record->insert($this->table, $data);
     }
 
     protected function update(array $data)
     {
-        return $this->Record->where('id', '=', $this->id)->update($this->table, $data);
+        return $this->Record->where('id', '=', $this->id)
+            ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
+            ->update($this->table, $data);
     }
 
     public function delete($id)
     {
-        return $this->Record->from($this->table)->where('id', '=', $id)->delete();
+        return $this->Record->from($this->table)
+            ->where('id', '=', $id)
+            ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
+            ->delete();
     }
 
     # TODO FIXME add type to output

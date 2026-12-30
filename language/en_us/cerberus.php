@@ -32,6 +32,10 @@ $lang['cerberus.config.public.human_verification']      = 'Require human verific
 $lang['cerberus.config.public.human_verification.desc'] = 'Enabled by default. Only applies to visitors who are not logged in; logged in clients are never asked. It uses the captcha provider selected under Settings > Company > General > Human Verification. While this is enabled and no provider is configured there, Public departments show an error and guests can not open tickets.';
 $lang['cerberus.config.public.attachments']             = 'Allow guests to attach files when opening a ticket in Public departments';
 $lang['cerberus.config.public.attachments.desc']        = 'Disabled by default, so guests (visitors who are not logged in) can not upload files. This is separate from the setting above, which only applies to logged in clients. Guests can never add attachments after a ticket is opened.';
+$lang['cerberus.config.recipients']                     = 'Allow logged in clients to add and remove ticket recipients (CC)';
+$lang['cerberus.config.recipients.desc']                = 'Disabled by default. Clients can add the contacts on their account and other email addresses as participants when opening a ticket or replying, and can remove any participant except the person who opened the ticket, including participants that staff added. Cerb sends staff replies and any auto-responder to every participant.';
+$lang['cerberus.config.public.recipients']              = 'Allow guests to add recipients (CC) when opening a ticket in Public departments';
+$lang['cerberus.config.public.recipients.desc']         = 'Disabled by default. Guests (visitors who are not logged in) can only enter email addresses when they open the ticket, and can never change or remove them afterwards. Cerb sends staff replies and any auto-responder to every participant.';
 $lang['cerberus.admin.config.message.save']     = 'Connected to Cerb Helpdesk running version: %s';
 $lang['cerberus.admin.config.error.save']       = 'Failed to connect to Cerb Helpdesk: %s';
 
@@ -70,6 +74,7 @@ $lang['cerberus.admin.departments.delete.confirm']          = 'Are you sure you 
 $lang['cerberus.admin.departments.error.name']              = 'A department name is required.';
 $lang['cerberus.admin.departments.error.description']       = 'A department description is required.';
 $lang['cerberus.admin.departments.error.group_bucket']      = 'A group and bucket are required.';
+$lang['cerberus.admin.departments.error.not_found']         = 'Department not found.';
 $lang['cerberus.admin.departments.error.access']            = 'Select a valid access type.';
 $lang['cerberus.admin.departments.error.pair']              = 'Another department already uses this group and bucket.';
 $lang['cerberus.admin.departments.title.access']            = 'Access';
@@ -171,6 +176,27 @@ $lang['cerberus.client.public.error.field.required']    = 'Please complete all r
 $lang['cerberus.client.public.error.attachment.type']   = 'Only these attachment types are allowed: %s';
 $lang['cerberus.client.public.confirmation.title']      = 'Ticket Submitted';
 $lang['cerberus.client.public.confirmation.message']    = 'Your ticket has been submitted. Your ticket number is %s.';
+
+// Client Area Attachments
+$lang['cerberus.client.attachments.add']                = 'Add Attachments';
+$lang['cerberus.client.attachments.files']              = 'Files';
+$lang['cerberus.client.attachments.add_file']           = 'Add Attachment';
+$lang['cerberus.client.attachments.allowed']            = 'Allowed file types: %s';
+
+// Client Area Recipients (CC)
+$lang['cerberus.client.recipients.add']                 = 'Add Recipients';
+$lang['cerberus.client.recipients.contacts']            = 'Contacts';
+$lang['cerberus.client.recipients.additional']          = 'Additional Emails';
+$lang['cerberus.client.recipients.add_email']           = 'Add Email';
+$lang['cerberus.client.recipients.placeholder']         = 'Enter email address';
+$lang['cerberus.client.recipients.error.format']        = 'Please enter valid email addresses for the recipients.';
+$lang['cerberus.client.recipients.error.disabled']      = 'Recipients can not be changed.';
+$lang['cerberus.client.recipients.error.remove']        = 'That recipient can not be removed.';
+$lang['cerberus.client.recipients.message.removed']     = '%s has been removed from this ticket.';
+$lang['cerberus.client.recipients.remove.tooltip']      = 'Remove recipient';
+$lang['cerberus.client.recipients.remove.title']        = 'Remove Recipient';
+$lang['cerberus.client.recipients.remove.confirm']      = 'Are you sure you want to remove %s from this ticket? They will no longer receive updates.';
+$lang['cerberus.client.recipients.remove.button']       = 'Remove';
 
 // Generic Error Messages
 $lang['cerberus.admin.config.error.post']       = 'Page requires a POST method';

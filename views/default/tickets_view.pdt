@@ -38,7 +38,9 @@
                        $email = " <$email>";
                     }
                     ?>
-                    <span class="badge badge-primary"><?php echo $this->Html->_($name); echo $this->Html->_($email); ?></span>
+                    <span class="badge badge-primary"><?php echo $this->Html->_($name); echo $this->Html->_($email); ?><?php if ($recipients_enabled && !$view_only && $ticket->status != 'deleted' && $participant->id != $sender_id) : ?>
+                        <a href="#" class="remove-participant text-white ml-1" data-participant="<?php echo (int) $participant->id; ?>" data-email="<?php echo $this->Html->safe($participant->email); ?>" title="<?php $this->_('cerberus.client.recipients.remove.tooltip'); ?>"><i class="fa fa-times"></i></a>
+                    <?php endif; ?></span>
                     <?php endforeach; ?>
                 </td>
 			</tr>
@@ -170,15 +172,8 @@ else
             ?>
     </div>
 
-    <?php if ($allow_attachments) : ?>
-    <div id="file_attachment" class="form-group" style="width: 40%; float: left">
-        <?php
-        $this->Form->fieldFile('attachments[]', array(
-            'class'     => 'martop5',
-        ));
-        ?>
-        <a id="add_attachment_field" style="display:block;margin-top:10px;" href="#"><i class="fa fa-plus-circle"></i> Add Attachment</a>
-    </div>
+    <?php if (!empty($options_form)) : ?>
+        <?php echo $options_form; ?>
     <?php endif; ?>
     <div id="form_buttons" style="width: 40%; float: right; padding-top: 13px;">
         <div class="btn-group pull-right">
@@ -278,6 +273,7 @@ foreach ($this->CerberusQuotes->segments($this->Html->ifSet($reply->content), (i
     <?php
     $this->WidgetClient->endBody();
     $this->WidgetClient->end();
+    }
     ?>
 
 </div>
@@ -297,8 +293,39 @@ foreach ($this->CerberusQuotes->segments($this->Html->ifSet($reply->content), (i
       </div>
     </div>
   </div>
-    <?php } ?>
 </div>
+<?php if (!empty($ticket->id) && $recipients_enabled && !$view_only) : ?>
+<div id="remove-recipient" class="modal fade" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <?php $this->Form->create($base_url_tkt_remove . $ticket->mask, ['id' => 'remove_recipient_form']); ?>
+      <div class="modal-header">
+        <h4 class="modal-title"><?php $this->_('cerberus.client.recipients.remove.title');?></h4>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p><?php echo sprintf($this->_('cerberus.client.recipients.remove.confirm', true), '<strong id="remove-recipient-email"></strong>'); ?></p>
+        <?php $this->Form->fieldHidden('participant', '', ['id' => 'remove-recipient-id']); ?>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal"><?php $this->_('cerberus.client.ticket.button.cancel');?></button>
+        <button type="submit" class="btn btn-danger"><?php $this->_('cerberus.client.recipients.remove.button');?></button>
+      </div>
+      <?php $this->Form->end(); ?>
+    </div>
+  </div>
+</div>
+<script>
+    $(document).ready(function(){
+        $('body').on('click', 'a.remove-participant', function(e){
+            e.preventDefault();
+            $('#remove-recipient-id').val($(this).data('participant'));
+            $('#remove-recipient-email').text($(this).data('email'));
+            $('#remove-recipient').modal('show');
+        });
+    });
+</script>
+<?php endif; ?>
 <script>
     $(document).ready(function(){
         $('body').on('click', 'a.download-attachment', function(e){
@@ -314,13 +341,5 @@ foreach ($this->CerberusQuotes->segments($this->Html->ifSet($reply->content), (i
             $('#response_ticket button[data-modal="confirm"]').removeAttr("data-modal");
             $('#response_ticket button[value="close"]').click();
         });
-    });
-</script>
-<script>
-    $(document).ready(function(){
-       $('body').on('click', '#add_attachment_field', function(e){
-           e.preventDefault();
-           $('<input style="margin-top:5px;" name="attachments[]" class="martop5" type="file">').insertBefore(this);
-       });
     });
 </script>

@@ -14,7 +14,6 @@ class CerberusDepartments extends CerberusModel
     public $bucket              = null;
     public $custom_fields       = null;
     public $access              = null;
-    public $blesta_company_id   = null;
 
     public function __construct()
     {
@@ -57,8 +56,7 @@ class CerberusDepartments extends CerberusModel
             'group'             => $this->group,
             'bucket'            => $this->bucket,
             'custom_fields'     => $this->custom_fields,
-            'access'            => $this->access,
-            'blesta_company_id' => $this->blesta_company_id
+            'access'            => $this->access
         ];
     }
 

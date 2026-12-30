@@ -10,7 +10,6 @@ class CerberusSync extends CerberusModel
     public $completed           = null;
     public $query               = null;
     public $errors              = null;
-    public $blesta_company_id   = null;
 
     public function __construct()
     {
@@ -23,6 +22,7 @@ class CerberusSync extends CerberusModel
     {
         return $this->Record->select()->from($this->table)
                 ->where('id', '=', $job_id)
+                ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
                 ->fetch();
     }
 
@@ -51,14 +51,13 @@ class CerberusSync extends CerberusModel
         $totalClients = $this->Clients->getListCount($status);
 
         $values = [
-            'blesta_company_id' => Configure::get('Blesta.company_id'),
             'date_created' => $this->dateToUtc(date('c')),
             'date_updated' => $this->dateToUtc(date('c')),
             'total' => $totalClients,
             'query' => serialize($filter)
         ];
 
-        $this->Record->insert($this->table, $values);
+        $this->create($values);
         return true;
     }
 
@@ -82,9 +81,7 @@ class CerberusSync extends CerberusModel
 
     public function appendError($job_id, $error_message)
     {
-        $job = $this->Record->select()->from($this->table)
-                ->where('id', '=', $job_id)
-                ->fetch();
+        $job = $this->getJob($job_id);
 
         $values = [
             'errors' => $job->errors . '<br />' . $error_message
@@ -95,6 +92,7 @@ class CerberusSync extends CerberusModel
     private function updateColumn($id, array $values)
     {
         return $this->Record->where('id', '=', $id)
+                ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
                 ->update($this->table, $values);
     }
 
@@ -108,8 +106,7 @@ class CerberusSync extends CerberusModel
             'total'             => $this->total,
             'completed'         => $this->completed,
             'query'             => $this->query,
-            'errors'            => $this->errors,
-            'blesta_company_id' => $this->blesta_company_id
+            'errors'            => $this->errors
         ];
     }
 }

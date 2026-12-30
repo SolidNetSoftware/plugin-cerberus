@@ -6,7 +6,6 @@ if (empty($error)):
     $this->Widget->create($this->_('cerberus.admin.config.api', true), ['id' => 'admin_config'], $this->Html->ifSet($render_section, null));
 
     $this->Form->create($base_url_config_create, ['id' => 'config_create', 'enctype' => 'multipart/form-data']);
-    $this->Form->fieldHidden('id', $this->Html->ifSet($cerberusConfig->id));
 ?>
     <div class="mb-3">
         <?php
@@ -52,6 +51,20 @@ if (empty($error)):
         ?>
     </div>
     <div class="form-text mb-3"><?php $this->_('cerberus.config.public.attachments.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('recipients_allowed', 1, $cerberusConfig->recipientsAllowed(), ['id' => 'recipients_allowed', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.recipients', true), 'recipients_allowed', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.recipients.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_guest_recipients', 1, $cerberusConfig->guestRecipientsAllowed(), ['id' => 'public_guest_recipients', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.recipients', true), 'public_guest_recipients', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.recipients.desc'); ?></div>
     <div class="text-end">
         <?php $this->Form->fieldSubmit('api-config', $this->_('cerberus.admin.config.api.save', true), ['class' => 'btn btn-primary']); ?>
     </div>

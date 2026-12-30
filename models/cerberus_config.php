@@ -10,7 +10,8 @@ class CerberusConfig extends CerberusModel
     public $attachments_allowed     = null;
     public $public_human_verification = null;
     public $public_guest_attachments  = null;
-    public $blesta_company_id       = null;
+    public $recipients_allowed        = null;
+    public $public_guest_recipients   = null;
 
     public function __construct()
     {
@@ -28,6 +29,12 @@ class CerberusConfig extends CerberusModel
     {
         $this->getValue($this);
         return $this;
+    }
+
+    public function getCurrentId()
+    {
+        $rows = $this->getValues(['id' => 'asc']);
+        return $rows[0]->id ?? null;
     }
 
     public function load(array $data, $encrypt = true)
@@ -51,7 +58,8 @@ class CerberusConfig extends CerberusModel
             'attachments_allowed'       => $this->attachments_allowed,
             'public_human_verification' => $this->public_human_verification,
             'public_guest_attachments'  => $this->public_guest_attachments,
-            'blesta_company_id'         => $this->blesta_company_id
+            'recipients_allowed'        => $this->recipients_allowed,
+            'public_guest_recipients'   => $this->public_guest_recipients
         ];
     }
 
@@ -66,6 +74,16 @@ class CerberusConfig extends CerberusModel
     public function guestAttachmentsAllowed()
     {
         return (bool) $this->public_guest_attachments;
+    }
+
+    public function recipientsAllowed()
+    {
+        return (bool) $this->recipients_allowed;
+    }
+
+    public function guestRecipientsAllowed()
+    {
+        return (bool) $this->public_guest_recipients;
     }
 
     public function isValidConnection(&$responseMessage /* REF */)

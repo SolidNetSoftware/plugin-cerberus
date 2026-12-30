@@ -37,6 +37,8 @@ class CerberusPlugin extends Plugin
             ->setField('attachments_allowed', ['type' => 'int','size' => 1, 'is_null' => true])
             ->setField('public_human_verification', ['type' => 'int', 'size' => 1, 'default' => 1])
             ->setField('public_guest_attachments', ['type' => 'int', 'size' => 1, 'default' => 0])
+            ->setField('recipients_allowed', ['type' => 'int', 'size' => 1, 'default' => 0])
+            ->setField('public_guest_recipients', ['type' => 'int', 'size' => 1, 'default' => 0])
             ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
             ->setKey(['id'], 'primary')
             ->setKey(['blesta_company_id'], 'unique')
@@ -114,7 +116,7 @@ class CerberusPlugin extends Plugin
             return;
         }
 
-        if (version_compare($current_version, '1.5.3', '<')) {
+        if (version_compare($current_version, '1.5.4', '<')) {
             $this->updateSchema();
             $this->resetNav();
         }
@@ -147,7 +149,13 @@ class CerberusPlugin extends Plugin
             }
         }
 
-        foreach (['public_human_verification' => 1, 'public_guest_attachments' => 0] as $field => $default) {
+        $settings = [
+            'public_human_verification' => 1,
+            'public_guest_attachments' => 0,
+            'recipients_allowed' => 0,
+            'public_guest_recipients' => 0
+        ];
+        foreach ($settings as $field => $default) {
             if ($this->getColumnType($this->cerberusConfigTable, $field) === null) {
                 $this->Record
                     ->setField($field, ['type' => 'int', 'size' => 1, 'default' => $default])

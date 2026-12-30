@@ -85,6 +85,11 @@ class AdminDepartments extends CerberusController
 
         // Update existing department
         } elseif (!empty($this->get) && !empty($this->post) && isset($this->get[0])) {
+            if ($this->CerberusDepartments->getAccessById($this->get[0]) === null) {
+                $this->flashMessage('error', Language::_('cerberus.admin.departments.error.not_found', true));
+                $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
+            }
+
             $data = $this->prepareData($this->post);
             $data['id'] = $this->get[0];
             $errors = $this->validate($data, $data['id']);
@@ -109,8 +114,12 @@ class AdminDepartments extends CerberusController
     public function delete()
     {
         if (!empty($this->post) && array_key_exists('id', $this->post)) {
-            $this->CerberusDepartments->delete($this->post['id']);
-            $this->flashMessage('message', Language::_('cerberus.admin.departments.message.delete', true));
+            if ($this->CerberusDepartments->getAccessById($this->post['id']) === null) {
+                $this->flashMessage('error', Language::_('cerberus.admin.departments.error.not_found', true));
+            } else {
+                $this->CerberusDepartments->delete($this->post['id']);
+                $this->flashMessage('message', Language::_('cerberus.admin.departments.message.delete', true));
+            }
         }
 
         $this->redirect($this->getURL(self::PLUGIN_BASE_DEPT));
@@ -173,8 +182,7 @@ class AdminDepartments extends CerberusController
             'group' => $data['group'] ?? '',
             'bucket' => $data['bucket'] ?? '',
             'access' => $data['access'] ?? CerberusDepartments::ACCESS_STANDARD,
-            'custom_fields' => json_encode($custom_fields),
-            'blesta_company_id' => Configure::get('Blesta.company_id')
+            'custom_fields' => json_encode($custom_fields)
         ];
     }
 }

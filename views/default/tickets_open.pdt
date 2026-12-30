@@ -135,16 +135,8 @@
                 ?>
             </div>
 
-            <?php if ($allow_attachments) : ?>
-                <div id="file_attachment" class="form-group">
-                    <?php
-                    //$this->Form->label($this->_('ClientTickets.add.field_attachments', true) . implode(', ', $allowedFileExtensions), 'attachments');
-                    $this->Form->fieldFile('attachments[]', array(
-                        'class'     => 'martop5',
-                    ));
-                    ?>
-                </div>
-                <a id="add_attachment_field" href="#"><i class="fa fa-plus-circle"></i> Add Attachment</a>
+            <?php if (!empty($options_form)) : ?>
+                <?php echo $options_form; ?>
             <?php endif; ?>
 
             <?php if ($guest && !empty($captcha)) : ?>
@@ -162,14 +154,5 @@
             $this->WidgetClient->end();
         ?>
         </div>
-
-        <script>
-            $(document).ready(function(){
-               $('body').on('click', '#add_attachment_field', function(e){
-                   e.preventDefault();
-                   $('#file_attachment').append('<input style="margin-top:5px;" name="attachments[]" class="martop5" type="file">');
-               });
-            });
-        </script>
 
 <?php endif; ?>

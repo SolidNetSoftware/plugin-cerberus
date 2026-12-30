@@ -234,22 +234,34 @@ class Tickets extends CerberusController
         }
 
         $allow_attachments = $this->guest ? $config->guestAttachmentsAllowed() : (bool) $config->attachments_allowed;
+        $recipients_enabled = $this->guest ? $config->guestRecipientsAllowed() : $config->recipientsAllowed();
+        $contacts = $recipients_enabled ? $this->getContactOptions() : [];
         $this->CerberusDepartments->id = $department_id;
         $department = $this->CerberusDepartments->get();
 
-        if ($this->guest && !empty($this->post)) {
-            $this->post = $this->sanitizeGuestInput($this->post);
-            $errors = $this->validateGuestTicket($this->post, $captcha, $department, $allow_attachments);
-            if (empty($errors)) {
-                $this->createGuestTicket($department, $allow_attachments);
+        $errors = [];
+        $recipients = [];
+        if (!empty($this->post)) {
+            if ($this->guest) {
+                $this->post = $this->sanitizeGuestInput($this->post);
+                $errors = $this->validateGuestTicket($this->post, $captcha, $department, $allow_attachments);
+            }
+            if ($recipients_enabled) {
+                $own_email = $this->guest ? $this->post['email'] : $this->contact->email;
+                $recipients = $this->parseRecipients($this->post, $contacts, [$own_email], $errors);
+            }
+            if (empty($errors) && $this->guest) {
+                $this->createGuestTicket($department, $allow_attachments, $recipients);
                 return;
             }
-            $this->setMessage('error', $errors, false, null, false);
-            $this->set('vars', $this->post);
+            if (!empty($errors)) {
+                $this->setMessage('error', $errors, false, null, false);
+                $this->set('vars', $this->post);
+            }
         }
 
         // Department selected and show the form
-        if (empty($this->post) || $this->guest) {
+        if (empty($this->post) || $this->guest || !empty($errors)) {
             Loader::loadModels($this, [
                 'App.Services'
             ]);
@@ -271,6 +283,8 @@ class Tickets extends CerberusController
                 'services'          => $services,
                 'cf_to_form'        => $this->getConfiguredFields($department_id),
                 'allow_attachments' => $allow_attachments,
+                'recipients_enabled' => $recipients_enabled,
+                'options_form'      => $this->getTicketOptions($contacts, $recipients_enabled, $allow_attachments),
                 'allowedFileExtensions' => $this->allowedFileExtensions,
                 'base_url_tkt_open' => $this->getURL(self::PLUGIN_BASE_TKT_OPEN)
             ]);
@@ -300,7 +314,8 @@ class Tickets extends CerberusController
             $department,
             $org_id,
             $this->post['subject'],
-            $this->post['message']
+            $this->post['message'],
+            $recipients
         );
 
         $this->flashMessage('message', Language::_('cerberus.client.ticket.message.created', true));
@@ -316,6 +331,79 @@ class Tickets extends CerberusController
         }
 
         $this->set('ticket_mask', $ticket_mask);
+    }
+
+    /**
+     * @param array $exclude_emails Addresses that must not be offered (e.g. current participants)
+     * @return array The contacts of the client's account (including the primary one) other than the logged in
+     *  contact, keyed by contact id, each with an email and a label
+     */
+    private function getContactOptions(array $exclude_emails = [])
+    {
+        if ($this->guest) {
+            return [];
+        }
+
+        $exclude = array_map('strtolower', array_merge($exclude_emails, [(string) ($this->contact->email ?? '')]));
+        $options = [];
+        foreach ($this->Contacts->getAll($this->client->id) as $contact) {
+            $email = strtolower(trim((string) $contact->email));
+            if ($email === '' || in_array($email, $exclude, true)) {
+                continue;
+            }
+
+            $name = trim($contact->first_name . ' ' . $contact->last_name);
+            $options[$contact->id] = (object) ['email' => $email, 'label' => $name === '' ? $email : $name . ' <' . $email . '>'];
+        }
+
+        return $options;
+    }
+
+    private function getTicketOptions(array $contacts, $recipients_enabled, $allow_attachments)
+    {
+        if (!$recipients_enabled && !$allow_attachments) {
+            return '';
+        }
+
+        return $this->partial('ticket_options', [
+            'recipients_enabled' => $recipients_enabled,
+            'allow_attachments' => $allow_attachments,
+            'allowed_extensions' => $this->guest ? $this->allowedFileExtensions : [],
+            'contacts' => $contacts,
+            'selected_contacts' => array_filter((array) ($this->post['contacts'] ?? []), 'is_scalar'),
+            'typed' => array_values(array_filter((array) ($this->post['recipients'] ?? []), 'is_string'))
+        ]);
+    }
+
+    /**
+     * @param array $post The submitted data: "contacts" holds contact ids, "recipients" typed email addresses
+     * @param array $contacts The contacts the submitter may pick, as returned by getContactOptions()
+     * @param array $exclude Addresses to leave out (the submitter and current participants)
+     * @param array $errors Receives a message when a typed address is not a valid email address
+     * @return array The lowercased, unique email addresses to add as participants
+     */
+    private function parseRecipients(array $post, array $contacts, array $exclude, array &$errors)
+    {
+        $emails = [];
+        foreach ((array) ($post['contacts'] ?? []) as $contact_id) {
+            if (is_scalar($contact_id) && isset($contacts[$contact_id])) {
+                $emails[] = $contacts[$contact_id]->email;
+            }
+        }
+
+        foreach ((array) ($post['recipients'] ?? []) as $address) {
+            $address = is_string($address) ? strtolower(trim(preg_replace('/[\x00-\x1F\x7F\s]+/u', ' ', $address) ?? '')) : '';
+            if ($address === '') {
+                continue;
+            }
+            if (strlen($address) > $this->maxEmailLength || !filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                $errors['recipients']['format'] = Language::_('cerberus.client.recipients.error.format', true);
+                continue;
+            }
+            $emails[] = $address;
+        }
+
+        return array_values(array_diff(array_unique($emails), array_map('strtolower', $exclude)));
     }
 
     /**
@@ -344,6 +432,9 @@ class Tickets extends CerberusController
             if (is_string($value) && preg_match('/^custom_\d+$/', $key)) {
                 $clean[$key] = $line($value);
             }
+        }
+        if (isset($post['recipients']) && is_array($post['recipients'])) {
+            $clean['recipients'] = array_map($line, $post['recipients']);
         }
         foreach (['g-recaptcha-response', 'h-captcha-response', 'cf-turnstile-response', 'phrase', '_csrf_token'] as $key) {
             if (isset($post[$key]) && is_string($post[$key])) {
@@ -397,7 +488,7 @@ class Tickets extends CerberusController
         return $errors;
     }
 
-    private function createGuestTicket($department, $allow_attachments)
+    private function createGuestTicket($department, $allow_attachments, array $recipients = [])
     {
         $contact = (object) [
             'email'      => $this->post['email'],
@@ -414,7 +505,8 @@ class Tickets extends CerberusController
             $department,
             null,
             $this->post['subject'],
-            $this->post['message']
+            $this->post['message'],
+            $recipients
         );
 
         $this->Session->write('cerberus_guest_ticket', $ticket_mask);
@@ -567,10 +659,23 @@ class Tickets extends CerberusController
         }
 
 
+        $recipients_enabled = $this->CerberusConfig->get()->recipientsAllowed();
+        $allow_attachments = (bool) $this->CerberusConfig->get()->attachments_allowed;
+        $participant_emails = array_map(function ($participant) {
+            return $participant->email;
+        }, (array) $ticket->results[0]->requesters);
+
         $this->setVariables([
             'ticket'                => $ticket->results[0],
             'view_only'             => ($blesta_department->access == CerberusDepartments::ACCESS_VIEW_ONLY),
-            'allow_attachments'     => (bool) $this->CerberusConfig->get()->attachments_allowed,
+            'recipients_enabled'    => $recipients_enabled,
+            'options_form'          => $this->getTicketOptions(
+                $recipients_enabled ? $this->getContactOptions($participant_emails) : [],
+                $recipients_enabled,
+                $allow_attachments
+            ),
+            'sender_id'             => $ticket->results[0]->initial_message_sender_id ?? 0,
+            'base_url_tkt_remove'   => $this->getURL(self::PLUGIN_BASE_TKT_REMOVE),
             'messages'              => $messages->results,
             'service'               => $ticketService,
 
@@ -654,6 +759,25 @@ class Tickets extends CerberusController
             return;
         }
 
+        $recipients = [];
+        if ($this->post['action'] == 'reply' && $this->CerberusConfig->get()->recipientsAllowed()) {
+            $existing = array_map(function ($participant) {
+                return $participant->email;
+            }, (array) $ticket->results[0]->requesters);
+            $errors = [];
+            $recipients = $this->parseRecipients(
+                $this->post,
+                $this->getContactOptions($existing),
+                array_merge($existing, [$this->contact->email]),
+                $errors
+            );
+            if (!empty($errors)) {
+                $this->flashMessage('error', Language::_('cerberus.client.recipients.error.format', true));
+                $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_VIEW) . $ticket_mask . '/');
+                return;
+            }
+        }
+
         $ticket_id = $ticket->results[0]->id;
 
         if ($this->post['action'] == 'close') {
@@ -671,12 +795,49 @@ class Tickets extends CerberusController
             $in_reply_to = $ticket->results[0]->latest_message_headers->{'message-id'};
 
             $attachments = $this->CerberusConfig->get()->attachments_allowed ? $this->checkAndValidateAttachments($this->files) : [];
-            $this->CerberusTickets->addReply($ticket_id, $in_reply_to, $reply_to, $this->contact, $attachments, $ticket_subject, $this->post['message']);
+            $this->CerberusTickets->addReply($ticket_id, $in_reply_to, $reply_to, $this->contact, $attachments, $ticket_subject, $this->post['message'], $recipients);
 
             $this->flashMessage('notice', Language::_('cerberus.client.ticket.message.reply-added', true));
         }
 
         $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_VIEW . $ticket_mask));
+    }
+
+    public function removerecipient()
+    {
+        $ticket_mask = (isset($this->get[0])) ? $this->get[0] : 0;
+        $address_id = (int) ($this->post['participant'] ?? 0);
+
+        $org_id = $this->CerberusMapping->getCerbOrg($this->client->id);
+        if ($org_id === false) {
+            $this->flashMessage('error', Language::_('cerberus.client.ticket.message.no-org', true));
+            $this->redirect($this->getURL(self::PLUGIN_BASE_TKT_ERROR));
+            return;
+        }
+
+        $ticket = $this->CerberusTickets->getTicket($ticket_mask, $org_id);
+        if ($ticket_mask == false || $ticket->count == 0 || empty($this->post) || $address_id <= 0) {
+            $this->flashMessage('error', sprintf(Language::_('cerberus.client.ticket.message.404', true), $ticket_mask));
+            $this->redirect($this->getURL(self::PLUGIN_BASE_TKT));
+            return;
+        }
+
+        $view_url = $this->getURL(self::PLUGIN_BASE_TKT_VIEW) . $ticket_mask . '/';
+        $result = $ticket->results[0];
+        $participants = (array) $result->requesters;
+
+        if (!$this->CerberusConfig->get()->recipientsAllowed()) {
+            $this->flashMessage('error', Language::_('cerberus.client.recipients.error.disabled', true));
+        } elseif ($this->CerberusDepartments->getAccess($result->group_id, $result->bucket_id) == CerberusDepartments::ACCESS_VIEW_ONLY) {
+            $this->flashMessage('error', Language::_('cerberus.client.ticket.message.view-only', true));
+        } elseif (!isset($participants[$address_id]) || $address_id == ($result->initial_message_sender_id ?? 0)) {
+            $this->flashMessage('error', Language::_('cerberus.client.recipients.error.remove', true));
+        } else {
+            $this->CerberusTickets->removeParticipant($result->id, $address_id);
+            $this->flashMessage('notice', sprintf(Language::_('cerberus.client.recipients.message.removed', true), $participants[$address_id]->email));
+        }
+
+        $this->redirect($view_url);
     }
 
     public function error()

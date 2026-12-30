@@ -105,7 +105,6 @@ class Sync
     {
         // First check to see if we already mapped the user to a cerb org
         $this->CerberusMapping->id = $contact->client_id;
-        $this->CerberusMapping->blesta_company_id = Configure::get('Blesta.company_id');
         $cerb_org_id = $this->CerberusMapping->get()->cerb_org_id;
 
         $company = $this->Companies->get(Configure::get('Blesta.company_id'));

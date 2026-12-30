@@ -42,8 +42,9 @@ class AdminConfig extends CerberusController
             $this->redirect($this->getURL(self::PLUGIN_BASE_CONFIG));
         }
 
-        $this->post['blesta_company_id'] = Configure::get('Blesta.company_id');
-        foreach (['public_human_verification', 'public_guest_attachments'] as $field) {
+        unset($this->post['id']);
+        $this->CerberusConfig->id = $this->CerberusConfig->getCurrentId();
+        foreach (['public_human_verification', 'public_guest_attachments', 'recipients_allowed', 'public_guest_recipients'] as $field) {
             $this->post[$field] = empty($this->post[$field]) ? 0 : 1;
         }
         $this->CerberusConfig->load($this->post);

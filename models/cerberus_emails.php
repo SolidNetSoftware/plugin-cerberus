@@ -1,16 +1,18 @@
 <?php
 
-class CerberusEmails extends CerberusModel {
-
-    public function __construct() {
+class CerberusEmails extends CerberusModel
+{
+    public function __construct()
+    {
         parent::__construct();
     }
 
     public function createEmail($email)
     {
         $email_id = $this->getEmailId($email);
-        if($email_id != 0)
+        if ($email_id != 0) {
             return $email_id;
+        }
 
         $postfields = [
             ['fields[email]', $email]
@@ -29,15 +31,16 @@ class CerberusEmails extends CerberusModel {
             'q' => "email:$email"
         ]);
 
-        $output = array();
+        $output = [];
         $response = $this->getCerb()->search(self::CERB_URI_EML_SEARCH, $query);
         $this->jsonReader($response, $output);
 
-        if($output->count != 1)
+        if ($output->count != 1) {
             return 0;
+        }
 
-        foreach($output->results as $e)
+        foreach ($output->results as $e) {
             return $e->id;
+        }
     }
-
 }

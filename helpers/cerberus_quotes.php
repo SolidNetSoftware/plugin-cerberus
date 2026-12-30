@@ -20,7 +20,7 @@ class CerberusQuotes extends Helper
      *  - text The segment text (not HTML escaped)
      *  - lines The number of quoted lines (quote segments only)
      */
-    public function segments($text, $min_lines = 3) : array
+    public function segments($text, $min_lines = 3): array
     {
         $text = str_replace(["\r\n", "\r"], "\n", (string) $text);
 
@@ -44,7 +44,8 @@ class CerberusQuotes extends Helper
             for ($j = $i; $j < $total; $j++) {
                 if ($this->isQuoted($lines[$j])) {
                     $count++;
-                } elseif (!($lines[$j] === '' || trim($lines[$j]) === '') || !isset($lines[$j + 1])
+                } elseif (
+                    !($lines[$j] === '' || trim($lines[$j]) === '') || !isset($lines[$j + 1])
                     || !$this->isQuoted($lines[$j + 1])
                 ) {
                     break;
@@ -73,7 +74,7 @@ class CerberusQuotes extends Helper
      * @param string $line The line to check
      * @return bool True if the line starts with ">" or "&gt;"
      */
-    private function isQuoted($line) : bool
+    private function isQuoted($line): bool
     {
         return (bool) preg_match('/^\s*(?:>|&gt;)/i', $line);
     }

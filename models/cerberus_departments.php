@@ -32,12 +32,12 @@ class CerberusDepartments extends CerberusModel
         return $this;
     }
 
-    public function load(array $data, $encrypt = TRUE)
+    public function load(array $data, $encrypt = true)
     {
         $this->assignValues($this, $data, $encrypt);
     }
 
-    public function getAll(array $sort = array())
+    public function getAll(array $sort = [])
     {
         return $this->getValues($sort);
     }
@@ -81,8 +81,9 @@ class CerberusDepartments extends CerberusModel
             ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
             ->where('group', '=', $group)
             ->where('bucket', '=', $bucket);
-        if($exclude_id)
+        if ($exclude_id) {
             $record->where('id', '!=', $exclude_id);
+        }
 
         return $record->numResults() > 0;
     }
@@ -95,8 +96,9 @@ class CerberusDepartments extends CerberusModel
     public function getAccessMap()
     {
         $map = [];
-        foreach($this->getAll(['id' => 'asc']) as $department)
+        foreach ($this->getAll(['id' => 'asc']) as $department) {
             $map += [$department->group . ':' . $department->bucket => $department->access];
+        }
 
         return $map;
     }
@@ -109,7 +111,7 @@ class CerberusDepartments extends CerberusModel
     public function getAccess($group_id, $bucket_id)
     {
         $map = $this->getAccessMap();
-        return isset($map[$group_id . ':' . $bucket_id]) ? $map[$group_id . ':' . $bucket_id] : null;
+        return $map[$group_id . ':' . $bucket_id] ?? null;
     }
 
     /**

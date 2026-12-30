@@ -1,7 +1,7 @@
 <?php
 
-class CerberusModel extends AppModel {
-
+class CerberusModel extends AppModel
+{
     const CERB_GRAMMAR_STATUS   = '__status';
     const CERB_GRAMMAR_SUCCESS  = 'success';
     const CERB_RESPONSE_FORMAT  = '.json';
@@ -35,8 +35,8 @@ class CerberusModel extends AppModel {
 
     protected $id                   = null;
     protected $table                = null;
-    protected $encryptedProperties  = array();
-    protected $protectedProperties  = array();
+    protected $encryptedProperties  = [];
+    protected $protectedProperties  = [];
 
     private $_cerb = null;
     private $_phpMailer = null;
@@ -46,28 +46,32 @@ class CerberusModel extends AppModel {
         parent::__construct();
         Configure::load('cerberus', dirname(__FILE__) . DS . 'config' . DS);
         Language::loadLang('cerberus', null, dirname(__FILE__) . DS . 'language' . DS);
-        Loader::load(dirname(__FILE__) . DS . "vendors" . DS . "cerberus"  . DS . "cerberus.php");
-        Loader::load(dirname(__FILE__) . DS . "vendors" . DS . "PHPMailer" . DS . "class.phpmailer.php");
+        Loader::load(dirname(__FILE__) . DS . 'vendors' . DS . 'cerberus'  . DS . 'cerberus.php');
+        Loader::load(dirname(__FILE__) . DS . 'vendors' . DS . 'PHPMailer' . DS . 'class.phpmailer.php');
         Loader::loadComponents($this, ['Record']);
     }
 
     public function getCerb()
     {
-        if(empty($this->_cerb)) $this->getCerbConnection();
+        if (empty($this->_cerb)) {
+            $this->getCerbConnection();
+        }
 
         return $this->_cerb;
     }
 
     private function getCerbConnection()
     {
-        Loader::loadModels($this, array('Cerberus.CerberusConfig'));
+        Loader::loadModels($this, ['Cerberus.CerberusConfig']);
         $server = $this->CerberusConfig->get();
         $this->_cerb = new Cerberus($server->cerberus_url, $server->cerberus_secret_key, $server->cerberus_shared_secret);
     }
 
     public function getPHPMailer()
     {
-        if(empty($this->_phpMailer)) $this->createPHPMailer();
+        if (empty($this->_phpMailer)) {
+            $this->createPHPMailer();
+        }
 
         return $this->_phpMailer;
     }
@@ -80,7 +84,9 @@ class CerberusModel extends AppModel {
     protected function getValue($model)
     {
         $rows = $this->getValues(['id' => 'asc'], $model);
-        if (!empty($rows))  $this->assignValues($model, $rows[0], false);
+        if (!empty($rows)) {
+            $this->assignValues($model, $rows[0], false);
+        }
     }
 
     protected function getValues(array $sort, $model = null)
@@ -89,41 +95,57 @@ class CerberusModel extends AppModel {
             ->from($this->table)
             ->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))
             ->order($sort);
-        if($model)
-            foreach($model->prepareData() as $property => $value)
-                if(isset($value))
+        if ($model) {
+            foreach ($model->prepareData() as $property => $value) {
+                if (isset($value)) {
                     $record->where($property, '=', $value);
+                }
+            }
+        }
 
         return $record->fetchAll();
     }
 
     protected function assignValues($model, $values, $encrypt, $toLower = false)
     {
-        if (empty($values))     return;
-        if (is_array($values))  $values = (object) $values;
+        if (empty($values)) {
+            return;
+        }
+        if (is_array($values)) {
+            $values = (object) $values;
+        }
 
         foreach ($model as $property => $propertyValue) {
             $finalName = $toLower ? strtolower($property) : $property;
-            if (property_exists($values, $finalName) && !in_array(strtolower($property), $this->protectedProperties))
-                if(in_array($property, $model->encryptedProperties))
-                    if($encrypt)    $model->$property = $this->systemEncrypt($values->{$finalName});
-                    else            $model->$property = $this->systemDecrypt($values->{$finalName});
-                else
-                    $model->$property = $values->{$finalName};
+            if (property_exists($values, $finalName) && !in_array(strtolower($property), $this->protectedProperties)) {
+                if (in_array($property, $model->encryptedProperties)) {
+                    if ($encrypt) {
+                        $model->$property = $this->systemEncrypt($values->{$finalName});
+                    } else {
+                        $model->$property = $this->systemDecrypt($values->{$finalName});
+                    }
+                } else {
+                                $model->$property = $values->{$finalName};
+                }
+            }
         }
     }
 
     protected function save($model, array $data)
     {
-        if ($model->id) return $this->update($data); // update
-        else            return $this->create($data); // insert
+        if ($model->id) {
+            return $this->update($data); // update
+        } else {
+            return $this->create($data); // insert
+        }
     }
 
     protected function create(array $data)
     {
         // Can not insert null auto_increment into database
-        if(array_key_exists('id', $data) && empty($data['id']))
+        if (array_key_exists('id', $data) && empty($data['id'])) {
             unset($data['id']);
+        }
 
         return $this->Record->insert($this->table, $data);
     }
@@ -144,20 +166,24 @@ class CerberusModel extends AppModel {
     {
         $output = json_decode($_json);
 
-        if(!$ignoreErrors && $output->{self::CERB_GRAMMAR_STATUS} != self::CERB_GRAMMAR_SUCCESS) {
-            echo "<pre>"; print_r($output); echo "</pre>";
-            echo "<pre>"; print_r($this->_cerb->getResponseHeaders()); echo "</pre>";
-            throw new CerberusAPIException("Cerberus API returned a bad status code", $output, $this->_cerb->getResponseHeaders());
+        if (!$ignoreErrors && $output->{self::CERB_GRAMMAR_STATUS} != self::CERB_GRAMMAR_SUCCESS) {
+            echo '<pre>';
+            print_r($output);
+            echo '</pre>';
+            echo '<pre>';
+            print_r($this->_cerb->getResponseHeaders());
+            echo '</pre>';
+            throw new CerberusAPIException('Cerberus API returned a bad status code', $output, $this->_cerb->getResponseHeaders());
         }
     }
 }
 
-class CerberusAPIException extends Exception {
-
+class CerberusAPIException extends Exception
+{
     private $_json = null;
-    private $_headers = array();
+    private $_headers = [];
 
-    public function __construct($message, $json = null, array $headers = array(), $code = 0, Exception $previous = null)
+    public function __construct($message, $json = null, array $headers = [], $code = 0, \Throwable $previous = null)
     {
         $this->_json = $json;
         $this->_headers = $headers;
@@ -173,5 +199,4 @@ class CerberusAPIException extends Exception {
     {
         return (isset($this->_headers['http_code'])) ? $this->_headers['http_code'] : 0;
     }
-
 }

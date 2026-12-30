@@ -1,4 +1,5 @@
 <?php
+
 // Plugin name
 $lang['CerberusPlugin.name'] = 'Cerb';
 

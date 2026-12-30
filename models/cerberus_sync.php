@@ -1,7 +1,7 @@
 <?php
 
-class CerberusSync extends CerberusModel {
-
+class CerberusSync extends CerberusModel
+{
     public $id                  = null;
     public $date_created        = null;
     public $date_updated        = null;
@@ -71,9 +71,12 @@ class CerberusSync extends CerberusModel {
     {
         $this->updateColumn($job_id, ['completed' => $completed, 'date_updated' => $this->dateToUtc(date('c'))]);
         $job = $this->getJob($job_id);
-        if($job->total == $completed) {
-            if(empty($job->errors)) return $this->updateStatus($job_id, 'completed');
-            else                    return $this->updateStatus($job_id, 'completed-errors');
+        if ($job->total == $completed) {
+            if (empty($job->errors)) {
+                return $this->updateStatus($job_id, 'completed');
+            } else {
+                return $this->updateStatus($job_id, 'completed-errors');
+            }
         }
     }
 

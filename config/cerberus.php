@@ -1,4 +1,5 @@
 <?php
+
 // Error reporting disabled, uncomment for debugging
 //error_reporting(E_ALL);
 //ini_set('display_errors', 1);
@@ -8,8 +9,8 @@ Configure::set('cerberus.ticket.color.waiting', '#FFDFDF');
 Configure::set('cerberus.ticket.color.closed', '#DDFFDD');
 Configure::set('cerberus.ticket.color.deleted', '#EAEAEA');
 
-Configure::set('cerberus.custom.fieldset.name.org',  'blesta');
-Configure::set('cerberus.custom.field.name.org.id',  'id');
+Configure::set('cerberus.custom.fieldset.name.org', 'blesta');
+Configure::set('cerberus.custom.field.name.org.id', 'id');
 Configure::set('cerberus.custom.field.name.org.url', 'url');
 
 // TODO FIXME: update to correct naming and format

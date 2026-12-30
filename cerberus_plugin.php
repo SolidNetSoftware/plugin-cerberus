@@ -9,13 +9,13 @@ class CerberusPlugin extends Plugin
 
     public function __construct()
     {
-        $this->loadConfig(dirname(__FILE__) . DS . "config.json");
+        $this->loadConfig(dirname(__FILE__) . DS . 'config.json');
         Configure::load('cerberus', dirname(__FILE__) . DS . 'config' . DS);
 
         Language::loadLang('cerberus', null, dirname(__FILE__) . DS . 'language' . DS);
 
-        Loader::loadComponents($this, array('Input', 'Record'));
-        Loader::loadModels($this, array('AppModels.Clients', 'CronTasks'));
+        Loader::loadComponents($this, ['Input', 'Record']);
+        Loader::loadModels($this, ['AppModels.Clients', 'CronTasks']);
         Loader::load(dirname(__FILE__) . DS . 'cron' . DS . 'sync.php');
     }
 
@@ -28,44 +28,44 @@ class CerberusPlugin extends Plugin
         // cerberus config
         $this->Record
             // primary key
-            ->setField('id',                        array('type' => 'int','size' => 10,'unsigned' => true,'auto_increment' => true))
+            ->setField('id', ['type' => 'int','size' => 10,'unsigned' => true,'auto_increment' => true])
             // fields
-            ->setField('cerberus_secret_key',       array('type' => 'varchar', 'size' => 60))
-            ->setField('cerberus_shared_secret',    array('type' => 'varchar', 'size' => 60))
-            ->setField('cerberus_url',              array('type' => 'varchar', 'size' => 60))
-            ->setField('sort_descending',           array('type' => 'int','size' => 1, 'is_null' => true))
-            ->setField('attachments_allowed',       array('type' => 'int','size' => 1, 'is_null' => true))
-            ->setField('blesta_company_id',         array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
-            ->setKey(array('id'), 'primary')
-            ->setKey(array('blesta_company_id'), 'unique')
+            ->setField('cerberus_secret_key', ['type' => 'varchar', 'size' => 60])
+            ->setField('cerberus_shared_secret', ['type' => 'varchar', 'size' => 60])
+            ->setField('cerberus_url', ['type' => 'varchar', 'size' => 60])
+            ->setField('sort_descending', ['type' => 'int','size' => 1, 'is_null' => true])
+            ->setField('attachments_allowed', ['type' => 'int','size' => 1, 'is_null' => true])
+            ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
+            ->setKey(['id'], 'primary')
+            ->setKey(['blesta_company_id'], 'unique')
             ->create($this->cerberusConfigTable, true);
 
         // departments
         $this->Record
             // primary key
-            ->setField('id',                array('type' => 'int','size' => 10,'unsigned' => true,'auto_increment' => true))
+            ->setField('id', ['type' => 'int','size' => 10,'unsigned' => true,'auto_increment' => true])
             // fields
-            ->setField('name',              array('type' => 'varchar', 'size' => 60))
-            ->setField('description',       array('type' => 'text'))
-            ->setField('group',             array('type' => 'varchar', 'size' => 60))
-            ->setField('bucket',            array('type' => 'varchar', 'size' => 60))
-            ->setField('custom_fields',     array('type' => 'text'))
-            ->setField('access',            array('type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'))
-            ->setField('blesta_company_id', array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
-            ->setKey(array('id'), 'primary')
-            ->setKey(array('blesta_company_id'), 'index')
+            ->setField('name', ['type' => 'varchar', 'size' => 60])
+            ->setField('description', ['type' => 'text'])
+            ->setField('group', ['type' => 'varchar', 'size' => 60])
+            ->setField('bucket', ['type' => 'varchar', 'size' => 60])
+            ->setField('custom_fields', ['type' => 'text'])
+            ->setField('access', ['type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'])
+            ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
+            ->setKey(['id'], 'primary')
+            ->setKey(['blesta_company_id'], 'index')
             ->create($this->cerberusDepartmentsTable, true);
 
         // mapping between users and cerb org
         $this->Record
             // primary key
-            ->setField('id',                array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
+            ->setField('id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
             // fields
-            ->setField('cerb_org_id',       array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
-            ->setField('blesta_company_id', array('type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
-            ->setKey(array('id'), 'primary')
-            ->setKey(array('cerb_org_id'), 'unique')
-            ->setKey(array('blesta_company_id'), 'index')
+            ->setField('cerb_org_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
+            ->setField('blesta_company_id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
+            ->setKey(['id'], 'primary')
+            ->setKey(['cerb_org_id'], 'unique')
+            ->setKey(['blesta_company_id'], 'index')
             ->create($this->cerberusMappingTable, true);
 
         // one-time user sync
@@ -73,47 +73,48 @@ class CerberusPlugin extends Plugin
             // primary key
             ->setField('id', ['type' => 'int','size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => true])
             // fields
-            ->setField('blesta_company_id', array('type' => 'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false))
+            ->setField('blesta_company_id', ['type' => 'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
             ->setField('date_created', ['type' => 'datetime'])
             ->setField('date_updated', ['type' => 'datetime'])
-            ->setField('status', ['type'=>'enum', 'size' => "'pending', 'in_progress', 'completed', 'completed-errors'", 'default' => 'pending'])
-            ->setField('total', ['type'=>'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
-            ->setField('completed', ['type'=>'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false, 'default' => 0])
-            ->setField('query', ['type'=>'mediumtext'])
-            ->setField('errors', ['type'=>'mediumtext', 'is_null' => true])
+            ->setField('status', ['type' => 'enum', 'size' => "'pending', 'in_progress', 'completed', 'completed-errors'", 'default' => 'pending'])
+            ->setField('total', ['type' => 'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false])
+            ->setField('completed', ['type' => 'int', 'size' => 10, 'unsigned' => true, 'is_null' => false, 'auto_increment' => false, 'default' => 0])
+            ->setField('query', ['type' => 'mediumtext'])
+            ->setField('errors', ['type' => 'mediumtext', 'is_null' => true])
             ->setKey(['id'], 'primary')
             ->setKey(['blesta_company_id'], 'index')
             ->create($this->cerberusSyncTable, true);
 
         $this->installCron();
-
     }
 
     public function uninstall($plugin_id, $last_instance)
     {
-        foreach(array($this->cerberusConfigTable, $this->cerberusDepartmentsTable, $this->cerberusMappingTable, $this->cerberusSyncTable) as $i) {
+        foreach ([$this->cerberusConfigTable, $this->cerberusDepartmentsTable, $this->cerberusMappingTable, $this->cerberusSyncTable] as $i) {
             $this->Record->from($i)->where('blesta_company_id', '=', Configure::get('Blesta.company_id'))->delete();
-            if($this->Record->from($i)->select()->numResults() == 0)
+            if ($this->Record->from($i)->select()->numResults() == 0) {
                 $this->Record->drop($i, true);
+            }
         }
 
         $this->deleteCronTask('cerberus_user_sync', $last_instance);
     }
 
-    public function upgrade($current_version, $plugin_id) {
+    public function upgrade($current_version, $plugin_id)
+    {
         // Ensure new version is greater than installed version
         if (version_compare($this->getVersion(), $current_version) < 0) {
-            $this->Input->setErrors(array(
-                'version' => array(
-                    'invalid' => "Downgrades are not allowed."
-                )
-            ));
+            $this->Input->setErrors([
+                'version' => [
+                    'invalid' => 'Downgrades are not allowed.'
+                ]
+            ]);
             return;
         }
 
         if (version_compare($current_version, '1.5.0', '<')) {
             $this->Record
-                ->setField('access', array('type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'))
+                ->setField('access', ['type' => 'enum', 'size' => "'standard','routed','view_only'", 'default' => 'standard'])
                 ->alter($this->cerberusDepartmentsTable);
 
             $this->resetStaffNav();
@@ -154,7 +155,8 @@ class CerberusPlugin extends Plugin
         }
 
         // Delete the cron task only if this is the last instance
-        if ($last_instance &&
+        if (
+            $last_instance &&
             ($cron_task = $this->CronTasks->getByKey($task, 'cerberus'))
         ) {
             $this->CronTasks->deleteTask($cron_task->id, 'plugin', 'cerberus');
@@ -176,8 +178,9 @@ class CerberusPlugin extends Plugin
             ];
 
         // Delete any current cron tasks
-        if (($cron = $this->CronTasks->getByKey($cronTask['key'], $cronTask['dir'], $cronTask['task_type'])))
+        if (($cron = $this->CronTasks->getByKey($cronTask['key'], $cronTask['dir'], $cronTask['task_type']))) {
             $this->CronTasks->deleteTask($cron->id, $cronTask['task_type'], $cronTask['dir']);
+        }
 
         // Create the cron task
         $cron = $this->CronTasks->add($cronTask);
@@ -203,10 +206,11 @@ class CerberusPlugin extends Plugin
         return true;
     }
 
-    public function cron($key) : array
+    public function cron($key): array
     {
-        if($key != 'cerberus_user_sync')
+        if ($key != 'cerberus_user_sync') {
             return [];
+        }
 
         $sync = new Sync();
         return $sync->runSyncJob();
@@ -305,33 +309,34 @@ class CerberusPlugin extends Plugin
         ];
     }
 
-    public function getEvents() {
-        return array(
-            array(
+    public function getEvents()
+    {
+        return [
+            [
                'event' => 'Clients.create',
-               'callback' => array('this', 'clientEvents')
-            ),
-            array(
+               'callback' => ['this', 'clientEvents']
+            ],
+            [
                'event' => 'Clients.edit',
-               'callback' => array('this', 'clientEvents')
-            ),
-            array(
+               'callback' => ['this', 'clientEvents']
+            ],
+            [
                'event' => 'Clients.delete',
-               'callback' => array('this', 'clientEvents')
-            ),
-            array(
+               'callback' => ['this', 'clientEvents']
+            ],
+            [
                'event' => 'Contacts.add',
-               'callback' => array('this', 'contactEvents')
-            ),
-            array(
+               'callback' => ['this', 'contactEvents']
+            ],
+            [
                'event' => 'Contacts.edit',
-               'callback' => array('this', 'contactEvents')
-            ),
-            array(
+               'callback' => ['this', 'contactEvents']
+            ],
+            [
                'event' => 'Contacts.delete',
-               'callback' => array('this', 'contactEvents')
-            )
-        );
+               'callback' => ['this', 'contactEvents']
+            ]
+        ];
     }
 
     public function clientEvents($event)
@@ -382,12 +387,12 @@ class CerberusPlugin extends Plugin
 
     public function getCardTicketCount()
     {
-        Loader::loadModels($this, array(
+        Loader::loadModels($this, [
             'Cerberus.CerberusTickets',
             'Cerberus.CerberusMapping',
             'AppModels.Session',
             'AppModels.Clients'
-        ));
+        ]);
 
         $this->client  = $this->Clients->get($this->Session->read('blesta_client_id'), false);
 
@@ -396,8 +401,9 @@ class CerberusPlugin extends Plugin
         unset($count['closed']);
 
         $ticketCount = 0;
-        foreach($count as $status => $value)
+        foreach ($count as $status => $value) {
             $ticketCount += $value;
+        }
 
         return $ticketCount;
     }

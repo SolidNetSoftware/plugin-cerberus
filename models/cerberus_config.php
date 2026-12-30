@@ -55,12 +55,12 @@ class CerberusConfig extends CerberusModel
     {
         $output = null;
         $response = $this->getCerb()->get(sprintf(self::CERB_URI_TKT, 0));
-        if(empty($response)) {
+        if (empty($response)) {
             $responseMessage = Language::_('cerberus.admin.config.error.generic', true);
             return false;
         }
         $this->jsonReader($response, $output, true);
-        if(property_exists($output, "__version")) {
+        if (property_exists($output, '__version')) {
             $responseMessage = $output->__version;
             return true;
         }

@@ -78,7 +78,10 @@ class Sync
     public function callBackEvent($event)
     {
         if ($event->getName() == 'Contacts.delete') {
-            $this->CerberusMapping->delete($event->getParams()['old_contact']->client_id);
+            $old_contact = $event->getParams()['old_contact'];
+            if (($old_contact->contact_type ?? '') == 'primary') {
+                $this->CerberusMapping->delete($old_contact->client_id);
+            }
             return;
         }
 

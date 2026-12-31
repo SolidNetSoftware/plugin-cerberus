@@ -1,7 +1,11 @@
 {
-    "version": "1.3.5",
+    "version": "2.0.0",
     "name": "Cerb Helpdesk",
     "description": "Cerb Helpdesk and Email Workflow for Blesta",
+    "logo": {
+        "light": "views/default/images/logo-light.png",
+        "dark": "views/default/images/logo-dark.png"
+    },
     "authors": [
         {
             "name": "SolidNetwork Technologies, Inc.",

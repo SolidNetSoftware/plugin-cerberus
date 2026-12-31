@@ -1,65 +1,75 @@
 <?php
 echo $this->Html->ifSet($message);
 
-if(empty($error)):
-?>
+if (empty($error)):
+    $this->Widget->clear();
+    $this->Widget->create($this->_('cerberus.admin.config.api', true), ['id' => 'admin_config'], $this->Html->ifSet($render_section, null));
 
-<?php
-$this->Widget->clear();
-$this->Widget->create(  $this->_('cerberus.admin.config.api', true), 
-                        array('id'=>"admin_config"), 
-                        $this->Html->ifSet($render_section, null)
-                     );
+    $this->Form->create($base_url_config_create, ['id' => 'config_create', 'enctype' => 'multipart/form-data']);
 ?>
-<div class="inner">
-<?php $this->Form->create($base_url_config_create, array('id' => "config_create", 'enctype' => "multipart/form-data")); ?>
-<?php $this->Form->fieldHidden('id', $this->Html->ifSet($cerberusConfig->id)); ?>
-    <div class="pad">
-        <ul>
-            <li>
-                <?php
-                $this->Form->label($this->_("cerberus.admin.config.api.url", true), "cerberusURL");
-                $this->Form->fieldText("cerberus_url", $this->Html->ifSet($cerberusConfig->cerberus_url), array('id' => "cerberus_url"));
-                ?>
-            </li>
-            <li>
-                <?php
-                $this->Form->label($this->_("cerberus.admin.config.api.key", true), "cerberus_secret_key");
-                $this->Form->fieldText("cerberus_secret_key", $this->Html->ifSet($cerberusConfig->cerberus_secret_key), array('id' => "cerberus_secret_key"));
-                ?>
-            </li>
-            <li>
-                <?php
-                $this->Form->label($this->_("cerberus.admin.config.api.secret", true), "cerberus_shared_secret");
-                $this->Form->fieldText("cerberus_shared_secret", $this->Html->ifSet($cerberusConfig->cerberus_shared_secret), array('id' => "cerberus_shared_secret"));
-                ?>
-            </li>
-            <li>
-                <?php
-                $this->Form->fieldCheckbox('sort_descending', 1, $this->Html->ifSet($cerberusConfig->sort_descending), array('id' => 'sort_descending'));
-                $this->Form->label($this->_('cerberus.config.ticket.sort', true), 'sort_descending');
-                ?>
-            </li>
-            <li>
-                <?php
-                $this->Form->fieldCheckbox('attachments_allowed', 1, $this->Html->ifSet($cerberusConfig->attachments_allowed), array('id' => 'attachments_allowed'));
-                $this->Form->label($this->_('cerberus.config.ticket.attachments', true), 'attachments_allowed');
-                ?>
-            </li>
- 
-        </ul>
+    <div class="mb-3">
+        <?php
+        $this->Form->label($this->_('cerberus.admin.config.api.url', true), 'cerberus_url', ['class' => 'form-label']);
+        $this->Form->fieldText('cerberus_url', $this->Html->ifSet($cerberusConfig->cerberus_url), ['id' => 'cerberus_url', 'class' => 'form-control']);
+        ?>
     </div>
-
-    <div class="button_row">
-        <?php $this->Form->fieldSubmit('api-config', $this->_('cerberus.admin.config.api.save', true), ['class' => 'btn btn-primary pull-right']); ?>
+    <div class="mb-3">
+        <?php
+        $this->Form->label($this->_('cerberus.admin.config.api.key', true), 'cerberus_secret_key', ['class' => 'form-label']);
+        $this->Form->fieldText('cerberus_secret_key', $this->Html->ifSet($cerberusConfig->cerberus_secret_key), ['id' => 'cerberus_secret_key', 'class' => 'form-control']);
+        ?>
     </div>
- 
+    <div class="mb-3">
+        <?php
+        $this->Form->label($this->_('cerberus.admin.config.api.secret', true), 'cerberus_shared_secret', ['class' => 'form-label']);
+        $this->Form->fieldText('cerberus_shared_secret', $this->Html->ifSet($cerberusConfig->cerberus_shared_secret), ['id' => 'cerberus_shared_secret', 'class' => 'form-control']);
+        ?>
+    </div>
+    <div class="form-check mb-3">
+        <?php
+        $this->Form->fieldCheckbox('sort_descending', 1, $this->Html->ifSet($cerberusConfig->sort_descending), ['id' => 'sort_descending', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.ticket.sort', true), 'sort_descending', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-check mb-3">
+        <?php
+        $this->Form->fieldCheckbox('attachments_allowed', 1, $this->Html->ifSet($cerberusConfig->attachments_allowed), ['id' => 'attachments_allowed', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.ticket.attachments', true), 'attachments_allowed', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_human_verification', 1, $cerberusConfig->humanVerificationRequired(), ['id' => 'public_human_verification', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.human_verification', true), 'public_human_verification', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.human_verification.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_guest_attachments', 1, $cerberusConfig->guestAttachmentsAllowed(), ['id' => 'public_guest_attachments', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.attachments', true), 'public_guest_attachments', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.attachments.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('recipients_allowed', 1, $cerberusConfig->recipientsAllowed(), ['id' => 'recipients_allowed', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.recipients', true), 'recipients_allowed', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.recipients.desc'); ?></div>
+    <div class="form-check mb-1">
+        <?php
+        $this->Form->fieldCheckbox('public_guest_recipients', 1, $cerberusConfig->guestRecipientsAllowed(), ['id' => 'public_guest_recipients', 'class' => 'form-check-input']);
+        $this->Form->label($this->_('cerberus.config.public.recipients', true), 'public_guest_recipients', ['class' => 'form-check-label']);
+        ?>
+    </div>
+    <div class="form-text mb-3"><?php $this->_('cerberus.config.public.recipients.desc'); ?></div>
+    <div class="text-end">
+        <?php $this->Form->fieldSubmit('api-config', $this->_('cerberus.admin.config.api.save', true), ['class' => 'btn btn-primary']); ?>
+    </div>
 <?php
-$this->Form->end();
+    $this->Form->end();
+    $this->Widget->end();
+endif;
 ?>
-</div>
-<?php
-$this->Widget->end(); 
-?>
-
-<?php endif; ?>

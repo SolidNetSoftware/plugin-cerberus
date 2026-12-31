@@ -1,7 +1,7 @@
 <?php
 
-class CerberusAttachments extends CerberusModel {
-
+class CerberusAttachments extends CerberusModel
+{
     public function __construct()
     {
         parent::__construct();
@@ -13,7 +13,7 @@ class CerberusAttachments extends CerberusModel {
             'q' => "id: $attachment_id"
         ]);
 
-        $output = array();
+        $output = [];
         $response = $this->getCerb()->search(self::CERB_URI_ATM_SEARCH, $query);
         $this->jsonReader($response, $output);
 

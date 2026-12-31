@@ -8,7 +8,10 @@ class CerberusConfig extends CerberusModel
     public $cerberus_url            = null;
     public $sort_descending         = null;
     public $attachments_allowed     = null;
-    public $blesta_company_id       = null;
+    public $public_human_verification = null;
+    public $public_guest_attachments  = null;
+    public $recipients_allowed        = null;
+    public $public_guest_recipients   = null;
 
     public function __construct()
     {
@@ -26,6 +29,12 @@ class CerberusConfig extends CerberusModel
     {
         $this->getValue($this);
         return $this;
+    }
+
+    public function getCurrentId()
+    {
+        $rows = $this->getValues(['id' => 'asc']);
+        return $rows[0]->id ?? null;
     }
 
     public function load(array $data, $encrypt = true)
@@ -47,20 +56,46 @@ class CerberusConfig extends CerberusModel
             'cerberus_url'              => $this->cerberus_url,
             'sort_descending'           => $this->sort_descending,
             'attachments_allowed'       => $this->attachments_allowed,
-            'blesta_company_id'         => $this->blesta_company_id
+            'public_human_verification' => $this->public_human_verification,
+            'public_guest_attachments'  => $this->public_guest_attachments,
+            'recipients_allowed'        => $this->recipients_allowed,
+            'public_guest_recipients'   => $this->public_guest_recipients
         ];
+    }
+
+    /**
+     * Whether guests must pass human verification; on until an admin saves the settings with it off
+     */
+    public function humanVerificationRequired()
+    {
+        return $this->public_human_verification === null || (bool) $this->public_human_verification;
+    }
+
+    public function guestAttachmentsAllowed()
+    {
+        return (bool) $this->public_guest_attachments;
+    }
+
+    public function recipientsAllowed()
+    {
+        return (bool) $this->recipients_allowed;
+    }
+
+    public function guestRecipientsAllowed()
+    {
+        return (bool) $this->public_guest_recipients;
     }
 
     public function isValidConnection(&$responseMessage /* REF */)
     {
-        $output;
+        $output = null;
         $response = $this->getCerb()->get(sprintf(self::CERB_URI_TKT, 0));
-        if(empty($response)) {
+        if (empty($response)) {
             $responseMessage = Language::_('cerberus.admin.config.error.generic', true);
             return false;
         }
         $this->jsonReader($response, $output, true);
-        if(property_exists($output, "__version")) {
+        if (property_exists($output, '__version')) {
             $responseMessage = $output->__version;
             return true;
         }

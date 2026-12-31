@@ -4,7 +4,6 @@ class CerberusMapping extends CerberusModel
 {
     public $id                  = null;
     public $cerb_org_id         = null;
-    public $blesta_company_id   = null;
 
     public function __construct()
     {
@@ -21,8 +20,9 @@ class CerberusMapping extends CerberusModel
     {
         $this->id = $client_id;
         $model = $this->get();
-        if(empty($model->cerb_org_id))
+        if (empty($model->cerb_org_id)) {
             return false;
+        }
 
         return $model->cerb_org_id;
     }
@@ -43,10 +43,11 @@ class CerberusMapping extends CerberusModel
         $data = $this->prepareData();
         $record = $this->getValues(['id' => 'asc'], $this);
 
-        if(!empty($record))
+        if (!empty($record)) {
             $statement = $this->update($data);
-        else
+        } else {
             $statement = $this->create($data);
+        }
 
         return $statement;
     }
@@ -55,8 +56,7 @@ class CerberusMapping extends CerberusModel
     {
         return [
             'id'                => $this->id,
-            'cerb_org_id'       => $this->cerb_org_id,
-            'blesta_company_id' => $this->blesta_company_id
+            'cerb_org_id'       => $this->cerb_org_id
         ];
     }
 }

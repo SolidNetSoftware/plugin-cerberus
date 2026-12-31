@@ -1,0 +1,119 @@
+<div class="form-group">
+    <?php if ($recipients_enabled) : ?>
+    <div class="btn btn-light mr-1" data-toggle="collapse" data-target="#recipients-section">
+        <i class="fa fa-chevron-down"></i>
+        <?php $this->_('cerberus.client.recipients.add'); ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($allow_attachments) : ?>
+    <div class="btn btn-light" data-toggle="collapse" data-target="#attachments-section">
+        <i class="fa fa-chevron-down"></i>
+        <?php $this->_('cerberus.client.attachments.add'); ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($recipients_enabled) : ?>
+    <div class="collapse<?php echo (!empty($typed) || !empty($selected_contacts) ? ' show' : ''); ?>" id="recipients-section">
+        <div class="card mt-2">
+            <div class="card-body p-3">
+                <?php if (!empty($contacts)) : ?>
+                <div class="form-group">
+                    <?php $this->Form->label($this->_('cerberus.client.recipients.contacts', true), 'contacts'); ?>
+                    <div class="checkbox-list">
+                        <?php foreach ($contacts as $contact_id => $contact) : ?>
+                        <div class="form-check">
+                            <?php
+                            $this->Form->fieldCheckbox('contacts[]', $contact_id, in_array($contact_id, $selected_contacts), ['id' => 'contact_' . $contact_id, 'class' => 'form-check-input']);
+                            $this->Form->label($contact->label, 'contact_' . $contact_id, ['class' => 'form-check-label']);
+                            ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+                <div class="form-group mb-0">
+                    <?php $this->Form->label($this->_('cerberus.client.recipients.additional', true), 'recipients'); ?>
+                    <div id="email-recipients">
+                        <?php foreach (empty($typed) ? [''] : $typed as $address) : ?>
+                        <div class="input-group mb-2">
+                            <input type="email" name="recipients[]" value="<?php echo $this->Html->safe($address); ?>" class="form-control" maxlength="254" placeholder="<?php $this->_('cerberus.client.recipients.placeholder'); ?>" />
+                            <div class="input-group-append">
+                                <button type="button" class="btn btn-light remove-recipient">
+                                    <i class="fa fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="btn btn-light" id="add-recipient">
+                        <i class="fa fa-plus"></i> <?php $this->_('cerberus.client.recipients.add_email'); ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($allow_attachments) : ?>
+    <div class="collapse" id="attachments-section">
+        <div class="card mt-2">
+            <div class="card-body p-3">
+                <div class="form-group mb-0">
+                    <?php $this->Form->label($this->_('cerberus.client.attachments.files', true), 'attachments'); ?>
+                    <div id="file-attachments">
+                        <div class="attachment-row d-flex align-items-center mb-2">
+                            <input type="file" name="attachments[]" class="form-control-file flex-grow-1" />
+                            <button type="button" class="btn btn-light remove-attachment ml-2">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-light" id="add-attachment">
+                        <i class="fa fa-plus"></i> <?php $this->_('cerberus.client.attachments.add_file'); ?>
+                    </button>
+                    <?php if (!empty($allowed_extensions)) : ?>
+                    <small class="form-text text-muted mt-2"><?php echo $this->Html->safe(sprintf($this->_('cerberus.client.attachments.allowed', true), implode(', ', $allowed_extensions))); ?></small>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+<script>
+    $(document).ready(function() {
+        $('#recipients-section, #attachments-section').on('show.bs.collapse', function() {
+            $('[data-target="#' + this.id + '"] i').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+        }).on('hide.bs.collapse', function() {
+            $('[data-target="#' + this.id + '"] i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+        });
+
+        $('#add-recipient').click(function() {
+            var new_recipient = $('#email-recipients .input-group').last().clone();
+            new_recipient.find('input').val('');
+            $('#email-recipients').append(new_recipient);
+        });
+
+        $(document).on('click', '.remove-recipient', function() {
+            if ($('.remove-recipient').length > 1) {
+                $(this).closest('.input-group').remove();
+            } else {
+                $(this).closest('.input-group').find('input').val('');
+            }
+        });
+
+        $('#add-attachment').click(function() {
+            var new_attachment = $('#file-attachments .attachment-row').last().clone();
+            new_attachment.find('input').val('');
+            $('#file-attachments').append(new_attachment);
+        });
+
+        $(document).on('click', '.remove-attachment', function() {
+            if ($('.remove-attachment').length > 1) {
+                $(this).closest('.attachment-row').remove();
+            } else {
+                $(this).closest('.attachment-row').find('input').val('');
+            }
+        });
+    });
+</script>

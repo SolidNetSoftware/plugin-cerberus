@@ -304,7 +304,7 @@ class Tickets extends CerberusController
             return;
         }
 
-        $emailTo = $this->CerberusGroups->getGroupOrBucketEmail($department->group);
+        $emailTo = $this->CerberusGroups->getGroupOrBucketEmail($department->bucket);
 
         $ticket_mask = $this->CerberusTickets->createTicket(
             $emailTo,
@@ -498,7 +498,7 @@ class Tickets extends CerberusController
         $attachments = $allow_attachments ? $this->checkAndValidateAttachments($this->files, true) : [];
 
         $ticket_mask = $this->CerberusTickets->createTicket(
-            $this->CerberusGroups->getGroupOrBucketEmail($department->group),
+            $this->CerberusGroups->getGroupOrBucketEmail($department->bucket),
             $contact,
             $attachments,
             $this->extractCustomFields($this->post, $department),

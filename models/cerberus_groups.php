@@ -41,16 +41,18 @@ class CerberusGroups extends CerberusModel
         return $ret;
     }
 
-    public function getGroupOrBucketEmail($group)
+    public function getGroupOrBucketEmail(int $bucket_id)
     {
         $query = http_build_query([
-            'expand'    => 'group_replyto_',
-            'q'         => "id: $group"
+            'expand'    => 'replyto_,group_replyto_',
+            'q'         => "id: $bucket_id"
         ]);
 
         $output = [];
         $response = $this->getCerb()->search(self::CERB_URI_BKT_SEARCH, $query);
         $this->jsonReader($response, $output);
-        return $output->results[0]->group_replyto_email;
+
+        $result = $output->results[0] ?? null;
+        return !empty($result->replyto_email) ? $result->replyto_email : ($result->group_replyto_email ?? null);
     }
 }
